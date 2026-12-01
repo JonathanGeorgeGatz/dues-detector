@@ -1,0 +1,669 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dues Detector · Build It With AI</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="3" fill="%232456c4"/><rect x="6" y="5" width="12" height="2.6" rx="1" fill="%23f2f3f1"/><rect x="6" y="9.5" width="12" height="2.6" rx="1" fill="%23f2f3f1"/><circle cx="12" cy="17" r="2.2" fill="%23e23b32"/></svg>'>
+<!--
+  THE DUES DETECTOR — Episode 47 of Build It With AI (archetype: Locker Room / Gym Wall).
+  One self-contained file. No network requests, no fonts, no tracking. The engine is a pure
+  function (window.DD.audit) kept separate from this UI so the suites test exactly what ships.
+  Sample business (Ironvale Barbell Club) is fictional.
+-->
+<style>
+:root{
+  --bg:#eef0ec; --surface:#f9faf7; --surface-2:#e9ece6; --ink:#171b20; --mute:#555e68; --dim:#848d96; --line:#d3d8d0;
+  --brand:#2456c4; --brand-deep:#173a88; --brand-ink:#ffffff; --court:#e23b32;
+  --steel:#c7cdd4; --steel-2:#aeb6bf; --slot:#9aa3ac;
+  --good:#1a7a4f; --good-bg:#e4f2ea; --warn:#a05f10; --warn-bg:#f7ecd9; --bad:#bb2f27; --bad-bg:#f9e7e5; --info:#2456c4; --info-bg:#e5ecf9;
+  --r:12px; --shadow:0 1px 2px rgba(18,24,32,.06),0 10px 26px -14px rgba(18,24,32,.25);
+  --f:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --m:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#14171b; --surface:#1c2025; --surface-2:#22272d; --ink:#edf0f2; --mute:#a6adb4; --dim:#737c85; --line:#30363d;
+  --steel:#2c343c; --steel-2:#3a434d; --slot:#4b545e; --brand:#3f6fd6; --brand-deep:#2a4ea6;
+  --good-bg:#122a1e; --warn-bg:#2c2010; --bad-bg:#2e1513; --info-bg:#15223a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px -14px rgba(0,0,0,.65);}}
+:root[data-theme=dark]{--bg:#14171b; --surface:#1c2025; --surface-2:#22272d; --ink:#edf0f2; --mute:#a6adb4; --dim:#737c85; --line:#30363d;
+  --steel:#2c343c; --steel-2:#3a434d; --slot:#4b545e; --brand:#3f6fd6; --brand-deep:#2a4ea6;
+  --good-bg:#122a1e; --warn-bg:#2c2010; --bad-bg:#2e1513; --info-bg:#15223a;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 30px -14px rgba(0,0,0,.65);}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f);-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+@media(min-width:760px){.wrap{padding:0 28px}}
+.bar{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--surface) 90%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:12px;height:56px}
+.logo{width:28px;height:28px;border-radius:7px;background:var(--brand);display:grid;place-items:center;color:#fff;flex:none}
+.bar b{font-weight:900;letter-spacing:.02em;text-transform:uppercase}
+.bar .sp{flex:1}
+.pill{font:600 12px var(--m);color:var(--mute);border:1px solid var(--line);border-radius:999px;padding:5px 10px;white-space:nowrap}
+.pill.ok{color:var(--good);border-color:color-mix(in srgb,var(--good) 35%,var(--line))}
+.lnk{color:var(--mute);text-decoration:none;font-weight:600;font-size:14px}
+.lnk:hover{color:var(--ink)}
+@media(max-width:600px){.hide-s{display:none}}
+/* hero — the painted gym wall */
+.hero{background:linear-gradient(180deg,var(--brand) 0%,var(--brand-deep) 100%);color:#fff;padding:38px 0 30px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:var(--court)}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(255,255,255,.055) 118px 122px)}
+.hero .wrap{position:relative}
+.eyebrow{font:800 12px var(--m);letter-spacing:.16em;text-transform:uppercase;color:#cfe0ff}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.02;letter-spacing:.01em;margin:10px 0 10px;font-weight:900;text-transform:uppercase}
+.sub{color:#dbe6fb;font-size:17px;max-width:66ch;margin:0}
+/* cards */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.grid3{display:grid;gap:14px;grid-template-columns:1fr;margin-top:20px}
+@media(min-width:860px){.grid3{grid-template-columns:1fr 1fr 1fr}}
+.drop{position:relative;padding:16px;border:2px dashed var(--line);border-radius:var(--r);background:var(--surface);transition:border-color .15s,background .15s;cursor:pointer;min-height:128px;display:flex;flex-direction:column;gap:6px}
+.drop:hover,.drop.over{border-color:var(--brand);background:color-mix(in srgb,var(--brand) 6%,var(--surface))}
+.drop.loaded{border-style:solid;border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+.drop h3{margin:0;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
+.drop .hint{color:var(--mute);font-size:13px}
+.drop .cols{font:12px var(--m);color:var(--dim)}
+.drop .state{margin-top:auto;font:600 13px var(--f);color:var(--good)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:16px 0 8px}
+.btn{appearance:none;border:0;border-radius:10px;padding:11px 18px;font:800 15px var(--f);cursor:pointer;transition:transform .1s,box-shadow .15s;text-transform:uppercase;letter-spacing:.03em}
+.btn.primary{background:var(--court);color:#fff;box-shadow:0 6px 18px -8px var(--court)}
+.btn.primary:hover{transform:translateY(-1px)}
+.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.dials{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 0}
+.dial{display:flex;flex-direction:column;gap:4px;background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--brand);border-radius:10px;padding:10px 12px;min-width:180px}
+.dial label{font:700 11px var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.dial select{font:600 14px var(--f);color:var(--ink);background:transparent;border:0;outline:0;padding:0;min-height:24px}
+/* verdict */
+.banner{display:flex;gap:14px;align-items:flex-start;border-radius:var(--r);padding:16px 18px;margin:22px 0 14px;border:1px solid}
+.banner .ic{flex:none;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;color:#fff;font-weight:900}
+.banner h2{margin:0;font-size:19px;letter-spacing:.02em;text-transform:uppercase}
+.banner p{margin:4px 0 0;color:var(--mute)}
+.banner.bad{background:var(--bad-bg);border-color:color-mix(in srgb,var(--bad) 35%,transparent)} .banner.bad .ic{background:var(--bad)} .banner.bad h2{color:var(--bad)}
+.banner.good{background:var(--good-bg);border-color:color-mix(in srgb,var(--good) 35%,transparent)} .banner.good .ic{background:var(--good)} .banner.good h2{color:var(--good)}
+.banner.warn{background:var(--warn-bg);border-color:color-mix(in srgb,var(--warn) 35%,transparent)} .banner.warn .ic{background:var(--warn)} .banner.warn h2{color:var(--warn)}
+/* KPI tiles */
+.kpis{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:860px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{padding:16px 16px 14px;border-top:5px solid var(--brand)}
+.kpi .k{font:700 11px var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.kpi .v{font-size:28px;font-weight:900;letter-spacing:-.01em;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .d{color:var(--mute);font-size:13px;margin-top:2px}
+.kpi.hot{border-top-color:var(--court)}
+.kpi.hot .v{color:var(--bad)}
+/* THE LOCKER WALL — signature visual */
+.wall{padding:18px;background:
+  linear-gradient(0deg,color-mix(in srgb,var(--steel) 70%,var(--surface)) 0%,var(--surface) 140%)}
+.wall h2{margin:0 0 4px;font-size:18px;text-transform:uppercase;letter-spacing:.04em}
+.wall .legend{color:var(--mute);font-size:13px;margin-bottom:12px}
+.lockers{display:grid;gap:7px;grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}
+.locker{position:relative;aspect-ratio:3/4.1;border-radius:6px;background:linear-gradient(180deg,var(--steel) 0%,var(--steel-2) 100%);border:1px solid var(--slot);padding:7px 7px 5px;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.locker .vent{height:4px;border-radius:2px;background:var(--slot);opacity:.8}
+.locker .num{margin-top:auto;font:700 10px var(--m);color:var(--ink);opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.locker.open{background:linear-gradient(180deg,var(--bad-bg) 0%,color-mix(in srgb,var(--bad) 22%,var(--surface)) 100%);border-color:var(--bad);transform:rotate(-1.2deg)}
+.locker.open .vent{background:color-mix(in srgb,var(--bad) 45%,var(--slot))}
+.locker .tag{position:absolute;top:4px;right:4px;background:var(--bad);color:#fff;font:800 9px var(--m);border-radius:3px;padding:2px 4px;letter-spacing:.02em}
+.locker.cmp{background:linear-gradient(180deg,var(--info-bg) 0%,color-mix(in srgb,var(--info) 18%,var(--surface)) 100%);border-color:var(--info)}
+.locker .amt{font:800 11px var(--m);color:var(--bad)}
+.locker.cmp .amt{color:var(--info)}
+/* sections + tables */
+.sec{margin:26px 0 10px;display:flex;align-items:baseline;gap:10px}
+.sec h2{margin:0;font-size:17px;letter-spacing:.03em;text-transform:uppercase}
+.sec .n{font:600 12px var(--m);color:var(--dim)}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font:700 11px var(--m);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);padding:11px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--surface-2)}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-family:var(--m)}
+td .why{color:var(--mute);font-size:13px;margin-top:2px}
+code{font:12.5px var(--m)}
+.chip{display:inline-flex;align-items:center;gap:6px;font:700 11px var(--m);letter-spacing:.04em;text-transform:uppercase;border-radius:5px;padding:3px 7px;white-space:nowrap}
+.chip.bad{background:var(--bad-bg);color:var(--bad)} .chip.warn{background:var(--warn-bg);color:var(--warn)} .chip.info{background:var(--info-bg);color:var(--info)} .chip.good{background:var(--good-bg);color:var(--good)}
+.list{margin:0;padding:0;list-style:none}
+.list li{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;gap:10px;font-size:14px}
+.list li:last-child{border-bottom:0}
+.list code{color:var(--dim);flex:none;min-width:110px}
+.audit{display:flex;flex-wrap:wrap;gap:8px;padding:14px}
+.empty{padding:34px 18px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:16px;margin-bottom:4px;text-transform:uppercase;letter-spacing:.04em}
+footer{color:var(--dim);font-size:13px;padding:30px 0 50px}
+footer a{color:var(--mute)}
+.fade{animation:fade .3s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.bar,.actions,.dials,.grid3,footer{display:none!important} body{background:#fff} .card{box-shadow:none} .hero{color:#000;background:#fff} .hero .sub{color:#333}}
+</style>
+</head>
+<body>
+<header class="bar"><div class="wrap">
+  <div class="logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8"/><circle cx="12" cy="17" r="1.4" fill="currentColor"/></svg></div>
+  <b>The Dues Detector</b><span class="pill ok hide-s">● runs offline · files stay on your computer</span>
+  <span class="sp"></span>
+  <a class="lnk hide-s" href="https://jonathangeorgegatz.github.io/tools/" target="_blank" rel="noopener">More free tools</a>
+  <button class="btn ghost" id="theme" style="padding:7px 10px" aria-label="Toggle dark mode">◐</button>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <div class="eyebrow">Build It With AI · Episode 47 · free tool</div>
+  <h1>The members are here.<br>The money isn't.</h1>
+  <p class="sub">Drop in the roster, the billing export and the door log from your gym, studio or club software. Every month of dues has to prove it arrived — before anyone calls a billing problem "churn". Nothing is uploaded anywhere.</p>
+</div></section>
+
+<main class="wrap">
+  <div class="grid3">
+    <label class="drop" id="dropM"><input type="file" accept=".csv,text/csv" id="fileM">
+      <h3>1 · Member roster (CSV)</h3><div class="hint">Drop the file here or click to choose.</div>
+      <div class="cols">Member, Name, Status, Joined, Dues, Billing Day, Status Date</div><div class="state" id="stateM"></div></label>
+    <label class="drop" id="dropP"><input type="file" accept=".csv,text/csv" id="fileP">
+      <h3>2 · Billing export (CSV)</h3><div class="hint">Drop the file here or click to choose.</div>
+      <div class="cols">Payment, Date, Member, Amount, Status</div><div class="state" id="stateP"></div></label>
+    <label class="drop" id="dropC"><input type="file" accept=".csv,text/csv" id="fileC">
+      <h3>3 · Check-in log (CSV)</h3><div class="hint">Drop the file here or click to choose.</div>
+      <div class="cols">Date, Member</div><div class="state" id="stateC"></div></label>
+  </div>
+
+  <div class="dials">
+    <div class="dial"><label for="s_forgive">Forgive a short month up to</label>
+      <select id="s_forgive"><option value="0">$0 — every cent counts</option><option value="500" selected>$5</option><option value="1500">$15</option></select></div>
+    <div class="dial"><label for="s_late">Late payment window</label>
+      <select id="s_late"><option value="0">0 days — strict calendar</option><option value="7" selected>7 days into the next month</option><option value="14">14 days</option></select></div>
+    <div class="dial"><label for="s_lag">Door access lag after cancelling</label>
+      <select id="s_lag"><option value="0">0 days</option><option value="7" selected>7 days is fair</option><option value="30">30 days</option></select></div>
+  </div>
+  <div class="actions">
+    <button class="btn primary" id="go" disabled>Run the audit</button>
+    <button class="btn ghost" id="sample">Try the sample business</button>
+    <span style="flex:1"></span>
+    <button class="btn ghost" id="dl" disabled>Download findings (CSV)</button>
+    <button class="btn ghost" id="print" disabled>Print / PDF</button>
+  </div>
+
+  <div id="out"><div class="card empty fade"><b>Nothing audited yet</b>Load your three exports, or press “Try the sample business” to see a full report on made-up data (Ironvale Barbell Club — fictional).</div></div>
+
+  <footer>Made on the <a href="https://www.youtube.com/@jonathangatz" target="_blank" rel="noopener">Build It With AI</a> channel. It reads your files and changes nothing. A finding is a question for your billing screen, not an accusation against a member or your front desk. Not legal or accounting advice. Sample business is fictional.</footer>
+</main>
+
+<script>// The Dues Detector — final engine (Episode 47). All money in integer cents; dates validated
+// to the real calendar; every percentage through half-up integer arithmetic so two
+// implementations cannot drift. window.DD.audit(membersCsv, paymentsCsv, checkinsCsv, settings)
+// -> report object. Pure function; no DOM, no network, no "today".
+(function (root) {
+  "use strict";
+  const DEF = { forgiveC: 500, lateDays: 7, accessLagDays: 7 };
+  const STATUSES = { active: "Active", frozen: "Frozen", cancelled: "Cancelled", comp: "Comp" };
+  const PAYSTAT = { paid: "Paid", failed: "Failed", refunded: "Refunded" };
+
+  function splitCsv(text) {
+    const rows = [];
+    let row = [], cell = "", q = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (q) {
+        if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+        else cell += ch;
+      } else if (ch === '"') q = true;
+      else if (ch === ",") { row.push(cell); cell = ""; }
+      else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else if (ch !== "\r") cell += ch;
+    }
+    if (cell.length || row.length) { row.push(cell); rows.push(row); }
+    return rows.filter(r => r.length > 1 || (r[0] || "").trim() !== "");
+  }
+
+  const halfUpDiv = (a, b) => Math.floor((2 * a + b) / (2 * b));
+  const pctTenths = (part, base) => base ? halfUpDiv(part * 1000, base) : 0;
+
+  function cents(s) {
+    const m = /^\s*\$?\s*([0-9][0-9,]*)(?:\.([0-9]{1,2}))?\s*$/.exec(s || "");
+    if (!m) return null;
+    const frac = m[2] ? (m[2].length === 1 ? +m[2] * 10 : +m[2]) : 0;
+    return parseInt(m[1].replace(/,/g, ""), 10) * 100 + frac;
+  }
+
+  const MDAYS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  const leap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  function parseDate(s) {
+    const m = /^\s*([0-9]{4})-([0-9]{2})-([0-9]{2})\s*$/.exec(s || "");
+    if (!m) return null;
+    const y = +m[1], mo = +m[2], d = +m[3];
+    if (mo < 1 || mo > 12 || d < 1) return null;
+    const dim = mo === 2 && leap(y) ? 29 : MDAYS[mo - 1];
+    if (d > dim) return null;
+    return { y, m: mo, d };
+  }
+  function serial(dt) { // Julian day number — identical formula in the Python checker
+    const a = Math.floor((14 - dt.m) / 12), y2 = dt.y + 4800 - a, m2 = dt.m + 12 * a - 3;
+    return dt.d + Math.floor((153 * m2 + 2) / 5) + 365 * y2 + Math.floor(y2 / 4)
+      - Math.floor(y2 / 100) + Math.floor(y2 / 400) - 32045;
+  }
+  const mi = dt => dt.y * 12 + (dt.m - 1);
+  const miStr = k => `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}`;
+  const dStr = dt => `${dt.y}-${String(dt.m).padStart(2, "0")}-${String(dt.d).padStart(2, "0")}`;
+
+  function headerIndex(rows, names, file) {
+    const h = rows[0].map(s => s.trim().toLowerCase());
+    const idx = {};
+    for (const n of names) {
+      idx[n] = h.indexOf(n);
+      if (idx[n] === -1) throw new Error(`The ${file} file is missing a “${n}” column.`);
+    }
+    return idx;
+  }
+
+  function parseAll(membersCsv, paymentsCsv, checkinsCsv) {
+    const refused = [], parked = [], held = [];
+    const mRows = splitCsv(membersCsv), pRows = splitCsv(paymentsCsv), cRows = splitCsv(checkinsCsv);
+    if (!mRows.length || !pRows.length || !cRows.length)
+      throw new Error("Load all three files (or try the sample business).");
+    const miM = headerIndex(mRows, ["member", "name", "status", "joined", "dues", "billing day", "status date"], "members");
+    const miP = headerIndex(pRows, ["payment", "date", "member", "amount", "status"], "payments");
+    const miC = headerIndex(cRows, ["date", "member"], "check-ins");
+
+    const members = new Map();
+    let memberRows = 0;
+    for (let r = 1; r < mRows.length; r++) {
+      memberRows++;
+      const row = mRows[r], ln = r + 1;
+      const g = i => (row[i] || "").trim();
+      const id = g(miM["member"]);
+      if (!id) { refused.push({ file: "members.csv", line: ln, id: "(blank)", reason: "no member id" }); continue; }
+      if (members.has(id)) { refused.push({ file: "members.csv", line: ln, id, reason: "duplicate member id — the first row was kept" }); continue; }
+      const status = STATUSES[g(miM["status"]).toLowerCase()];
+      if (!status) { refused.push({ file: "members.csv", line: ln, id, reason: "unknown status: “" + g(miM["status"]) + "”" }); continue; }
+      const joined = parseDate(g(miM["joined"]));
+      if (!joined) { refused.push({ file: "members.csv", line: ln, id, reason: "joined date unreadable: “" + g(miM["joined"]) + "”" }); continue; }
+      const dues = cents(g(miM["dues"]));
+      if (dues === null || (status !== "Comp" && dues < 1)) { refused.push({ file: "members.csv", line: ln, id, reason: "no usable dues: “" + g(miM["dues"]) + "”" }); continue; }
+      const bd = /^\s*([0-9]{1,2})\s*$/.exec(g(miM["billing day"]));
+      const bday = bd ? +bd[1] : 0;
+      if (bday < 1 || bday > 28) { refused.push({ file: "members.csv", line: ln, id, reason: "billing day must be 1–28: “" + g(miM["billing day"]) + "”" }); continue; }
+      const sdRaw = g(miM["status date"]);
+      let statusDate = null;
+      if (sdRaw) {
+        statusDate = parseDate(sdRaw);
+        if (!statusDate) { refused.push({ file: "members.csv", line: ln, id, reason: "status date unreadable: “" + sdRaw + "”" }); continue; }
+      } else if (status === "Frozen" || status === "Cancelled") {
+        refused.push({ file: "members.csv", line: ln, id, reason: "frozen/cancelled with no status date" }); continue;
+      }
+      members.set(id, { id, name: g(miM["name"]), status, joined, dues, bday, statusDate });
+    }
+
+    const pays = [];
+    const seenPid = new Set();
+    let paymentRows = 0;
+    for (let r = 1; r < pRows.length; r++) {
+      paymentRows++;
+      const row = pRows[r], ln = r + 1;
+      const g = i => (row[i] || "").trim();
+      const pid = g(miP["payment"]);
+      if (!pid) { refused.push({ file: "payments.csv", line: ln, id: "(blank)", reason: "no payment id" }); continue; }
+      if (seenPid.has(pid)) { held.push({ file: "payments.csv", line: ln, id: pid, reason: "payment id seen before — the first row stands, this one is held" }); continue; }
+      seenPid.add(pid);
+      const dt = parseDate(g(miP["date"]));
+      if (!dt) { refused.push({ file: "payments.csv", line: ln, id: pid, reason: "date unreadable: “" + g(miP["date"]) + "”" }); continue; }
+      const mid = g(miP["member"]);
+      if (!mid) { refused.push({ file: "payments.csv", line: ln, id: pid, reason: "no member id" }); continue; }
+      const amt = cents(g(miP["amount"]));
+      if (amt === null || amt < 1) { refused.push({ file: "payments.csv", line: ln, id: pid, reason: "amount unreadable: “" + g(miP["amount"]) + "”" }); continue; }
+      const st = PAYSTAT[g(miP["status"]).toLowerCase()];
+      if (!st) { refused.push({ file: "payments.csv", line: ln, id: pid, reason: "unknown status: “" + g(miP["status"]) + "”" }); continue; }
+      if (!members.has(mid)) { parked.push({ file: "payments.csv", line: ln, id: pid, reason: "payment for " + mid + ", who is not on the roster" }); continue; }
+      pays.push({ pid, dt, s: serial(dt), mid, amt, st, line: ln });
+    }
+
+    const cis = [];
+    let checkinRows = 0;
+    for (let r = 1; r < cRows.length; r++) {
+      checkinRows++;
+      const row = cRows[r], ln = r + 1;
+      const g = i => (row[i] || "").trim();
+      const dt = parseDate(g(miC["date"]));
+      if (!dt) { refused.push({ file: "checkins.csv", line: ln, id: g(miC["member"]) || "(blank)", reason: "date unreadable: “" + g(miC["date"]) + "”" }); continue; }
+      const mid = g(miC["member"]);
+      if (!mid) { refused.push({ file: "checkins.csv", line: ln, id: "(blank)", reason: "no member id" }); continue; }
+      if (!members.has(mid)) { parked.push({ file: "checkins.csv", line: ln, id: mid, reason: "check-in by " + mid + ", who is not on the roster" }); continue; }
+      cis.push({ dt, s: serial(dt), mid });
+    }
+    return { members, pays, cis, refused, parked, held, memberRows, paymentRows, checkinRows };
+  }
+
+  function core(P, S) {
+    const { members, pays, cis } = P;
+    // window
+    let E = -1;
+    for (const p of pays) E = Math.max(E, mi(p.dt));
+    for (const c of cis) E = Math.max(E, mi(c.dt));
+    if (E < 0) throw new Error("No dated rows survived parsing — nothing to audit.");
+    const W0 = E - 11;
+
+    const billable = (m, k) => {
+      if (m.status === "Comp") return false;
+      const y = Math.floor(k / 12), mo = (k % 12) + 1;
+      const B = { y, m: mo, d: m.bday };
+      if (serial(m.joined) > serial(B)) return false;
+      if ((m.status === "Frozen" || m.status === "Cancelled") && !(serial(B) < serial(m.statusDate))) return false;
+      return true;
+    };
+
+    // paid pass
+    const assigned = new Map(); // mid|k -> cents
+    const add = (mid, k, v) => { const key = mid + "|" + k; assigned.set(key, (assigned.get(key) || 0) + v); };
+    const get = (mid, k) => assigned.get(mid + "|" + k) || 0;
+    const paid = pays.filter(p => p.st === "Paid").sort((a, b) => a.s - b.s || (a.pid < b.pid ? -1 : a.pid > b.pid ? 1 : 0));
+    for (const p of paid) {
+      const m = members.get(p.mid);
+      const X = mi(p.dt);
+      let k = X;
+      if (p.dt.d <= S.lateDays && X - 1 >= W0 && billable(m, X - 1) && get(p.mid, X - 1) === 0) k = X - 1;
+      p.assignedK = k;
+      add(p.mid, k, p.amt);
+    }
+    // refund pass
+    let refundsMatched = 0;
+    const parkedRefunds = [];
+    const refunds = pays.filter(p => p.st === "Refunded").sort((a, b) => a.s - b.s || (a.pid < b.pid ? -1 : a.pid > b.pid ? 1 : 0));
+    const consumed = new Set();
+    for (const rf of refunds) {
+      let best = null;
+      for (const p of paid) {
+        if (p.mid !== rf.mid || p.amt !== rf.amt || consumed.has(p.pid)) continue;
+        if (!(p.s < rf.s) || rf.s - p.s > 60) continue;
+        if (!best || p.s > best.s || (p.s === best.s && p.pid > best.pid)) best = p;
+      }
+      if (best) { consumed.add(best.pid); add(rf.mid, best.assignedK, -rf.amt); refundsMatched++; }
+      else parkedRefunds.push(rf);
+    }
+    // failed counts per member-month
+    const failsBy = new Map();
+    for (const p of pays) if (p.st === "Failed") {
+      const key = p.mid + "|" + mi(p.dt);
+      failsBy.set(key, (failsBy.get(key) || 0) + 1);
+    }
+    // check-in counts per member-month (window only) + per member lists
+    const ciBy = new Map();
+    for (const c of cis) {
+      const k = mi(c.dt);
+      if (k >= W0 && k <= E) { const key = c.mid + "|" + k; ciBy.set(key, (ciBy.get(key) || 0) + 1); }
+    }
+
+    // judge
+    const F = S.forgiveC;
+    let expectedTotal = 0, assignedBillable = 0, missedValue = 0, shortValue = 0,
+      forgivenValue = 0, overValue = 0, offContractValue = 0;
+    let billableMonths = 0, missedMonths = 0, shortMonths = 0, forgivenMonths = 0,
+      overMonths = 0, offContractMonths = 0, trainedUnpaidMonths = 0;
+    const findings = [], over = [], offContract = [], failedEvidence = [];
+    const mids = [...members.keys()].sort();
+    for (const id of mids) {
+      const m = members.get(id);
+      for (let k = W0; k <= E; k++) {
+        const a = get(id, k);
+        if (!billable(m, k)) {
+          if (a > 0) {
+            offContractMonths++; offContractValue += a;
+            const y = Math.floor(k / 12), mo = (k % 12) + 1;
+            const B = { y, m: mo, d: m.bday };
+            const reason = m.status === "Comp" ? "comp membership"
+              : serial(m.joined) > serial(B) ? "before joining" : m.status.toLowerCase();
+            offContract.push({ member: id, name: m.name, month: miStr(k), value: a, reason });
+          }
+          continue;
+        }
+        billableMonths++;
+        expectedTotal += m.dues;
+        assignedBillable += a;
+        const cks = ciBy.get(id + "|" + k) || 0;
+        if (a === 0) {
+          missedMonths++; missedValue += m.dues;
+          if (cks > 0) trainedUnpaidMonths++;
+          findings.push({ member: id, name: m.name, month: miStr(k), expected: m.dues, assigned: 0, value: m.dues, kind: "MISSED", checkins: cks });
+          if (failsBy.get(id + "|" + k)) failedEvidence.push({ member: id, name: m.name, month: miStr(k), fails: failsBy.get(id + "|" + k) });
+        } else if (a < m.dues - F) {
+          shortMonths++; shortValue += m.dues - a;
+          if (cks > 0) trainedUnpaidMonths++;
+          findings.push({ member: id, name: m.name, month: miStr(k), expected: m.dues, assigned: a, value: m.dues - a, kind: "SHORT", checkins: cks });
+          if (failsBy.get(id + "|" + k)) failedEvidence.push({ member: id, name: m.name, month: miStr(k), fails: failsBy.get(id + "|" + k) });
+        } else if (a < m.dues) {
+          forgivenMonths++; forgivenValue += m.dues - a;
+        } else if (a > m.dues) {
+          overMonths++; overValue += a - m.dues;
+          over.push({ member: id, name: m.name, month: miStr(k), value: a - m.dues });
+        }
+      }
+    }
+    findings.sort((x, y) => y.value - x.value || (x.member < y.member ? -1 : x.member > y.member ? 1 : 0) || (x.month < y.month ? -1 : x.month > y.month ? 1 : 0));
+    over.sort((x, y) => y.value - x.value || (x.member < y.member ? -1 : x.member > y.member ? 1 : 0) || (x.month < y.month ? -1 : x.month > y.month ? 1 : 0));
+    offContract.sort((x, y) => y.value - x.value || (x.member < y.member ? -1 : x.member > y.member ? 1 : 0) || (x.month < y.month ? -1 : x.month > y.month ? 1 : 0));
+    failedEvidence.sort((x, y) => (x.month < y.month ? -1 : x.month > y.month ? 1 : 0) || (x.member < y.member ? -1 : x.member > y.member ? 1 : 0));
+
+    // leaders
+    const lead = new Map();
+    for (const f of findings) {
+      if (!lead.has(f.member)) lead.set(f.member, { member: f.member, name: f.name, value: 0, months: 0, checkins: 0 });
+      const L = lead.get(f.member);
+      L.value += f.value; L.months++; L.checkins += f.checkins;
+    }
+    const leaders = [...lead.values()].sort((x, y) => y.value - x.value || (x.member < y.member ? -1 : x.member > y.member ? 1 : 0));
+
+    // still training
+    const stillTraining = [];
+    for (const id of mids) {
+      const m = members.get(id);
+      if (m.status !== "Cancelled" && m.status !== "Frozen") continue;
+      const cutoff = serial(m.statusDate) + (m.status === "Cancelled" ? S.accessLagDays : 0);
+      let n = 0, last = null;
+      for (const c of cis) if (c.mid === id && c.s >= cutoff) { n++; if (!last || c.s > serial(last)) last = c.dt; }
+      if (n > 0) stillTraining.push({ member: id, name: m.name, status: m.status.toLowerCase(), statusDate: dStr(m.statusDate), checkins: n, lastCheckin: dStr(last) });
+    }
+    stillTraining.sort((x, y) => y.checkins - x.checkins || (x.member < y.member ? -1 : x.member > y.member ? 1 : 0));
+
+    // comps
+    const comps = [];
+    for (const id of mids) {
+      const m = members.get(id);
+      if (m.status !== "Comp") continue;
+      let n = 0;
+      for (const c of cis) if (c.mid === id && mi(c.dt) >= W0 && mi(c.dt) <= E) n++;
+      comps.push({ member: id, name: m.name, checkins: n });
+    }
+    comps.sort((x, y) => y.checkins - x.checkins || (x.member < y.member ? -1 : x.member > y.member ? 1 : 0));
+
+    const leak = missedValue + shortValue;
+    return {
+      window: { from: miStr(W0), to: miStr(E) },
+      money: { expectedTotal, assignedBillable, leak, missedValue, shortValue, forgivenValue, overValue, offContractValue },
+      tallies: { billableMonths, missedMonths, shortMonths, forgivenMonths, overMonths, offContractMonths, trainedUnpaidMonths },
+      findings, leaders, over, offContract, stillTraining, failedEvidence, comps,
+      refundsMatched, parkedRefunds,
+      keptPaid: paid.length, keptFailed: pays.filter(p => p.st === "Failed").length,
+      keptRefunded: refunds.length, keptCheckins: cis.length,
+    };
+  }
+
+  function audit(membersCsv, paymentsCsv, checkinsCsv, settings) {
+    const S = Object.assign({}, DEF, settings || {});
+    const P = parseAll(membersCsv, paymentsCsv, checkinsCsv);
+    const R = core(P, S);
+    // order-shuffle proof: reversed kept rows must change nothing that matters
+    const P2 = { members: P.members, pays: P.pays.slice().reverse(), cis: P.cis.slice().reverse() };
+    const R2 = core(P2, S);
+    const shuffleOk = ["expectedTotal", "leak", "assignedBillable", "overValue", "offContractValue"]
+      .every(k => R.money[k] === R2.money[k]);
+
+    // parked[] (display list) = parse-time parked rows + unmatched refunds. Counted sets stay
+    // DISJOINT: parkedPayments counts roster-orphan payment rows only; an unmatched refund is
+    // already counted inside keptRefunded.
+    const parked = P.parked.concat(R.parkedRefunds.map(rf =>
+      ({ file: "payments.csv", line: rf.line, id: rf.pid, reason: "refund with no matching payment" })));
+    const parkedOrphanPays = P.parked.filter(r => r.file === "payments.csv").length;
+    const counts = {
+      memberRows: P.memberRows, keptMembers: P.members.size,
+      refusedMembers: P.refused.filter(r => r.file === "members.csv").length,
+      paymentRows: P.paymentRows, keptPaid: R.keptPaid, keptFailed: R.keptFailed,
+      keptRefunded: R.keptRefunded, refundsMatched: R.refundsMatched,
+      parkedPayments: parkedOrphanPays,
+      heldPayments: P.held.length,
+      refusedPayments: P.refused.filter(r => r.file === "payments.csv").length,
+      checkinRows: P.checkinRows, keptCheckins: R.keptCheckins,
+      parkedCheckins: P.parked.filter(r => r.file === "checkins.csv").length,
+      refusedCheckins: P.refused.filter(r => r.file === "checkins.csv").length,
+      billableMonths: R.tallies.billableMonths, missedMonths: R.tallies.missedMonths,
+      shortMonths: R.tallies.shortMonths, forgivenMonths: R.tallies.forgivenMonths,
+      overMonths: R.tallies.overMonths, offContractMonths: R.tallies.offContractMonths,
+      trainedUnpaidMonths: R.tallies.trainedUnpaidMonths,
+      stillTrainingMembers: R.stillTraining.length,
+      compMembers: R.comps.length,
+    };
+    const M = R.money;
+    const rosterTie = counts.memberRows === counts.keptMembers + counts.refusedMembers;
+    const paymentsTie2 = counts.paymentRows === counts.keptPaid + counts.keptFailed
+      + counts.keptRefunded + counts.parkedPayments + counts.heldPayments + counts.refusedPayments;
+    const checkinsTie = counts.checkinRows === counts.keptCheckins + counts.parkedCheckins + counts.refusedCheckins;
+    const conservation = M.expectedTotal - M.leak - M.forgivenValue + M.overValue === M.assignedBillable;
+    const shM = pctTenths(counts.refusedMembers, counts.memberRows);
+    const shP = pctTenths(counts.refusedPayments, counts.paymentRows);
+    const shC = pctTenths(counts.refusedCheckins, counts.checkinRows);
+    const refusalSharesOk = shM <= 100 && shP <= 100 && shC <= 100;
+    const trusted = rosterTie && paymentsTie2 && checkinsTie && conservation && refusalSharesOk && shuffleOk;
+    const fmtT = t => Math.floor(t / 10) + "." + (t % 10) + "%";
+    let banner = "";
+    if (!trusted) {
+      banner = "DO NOT TRUST THIS AUDIT — " + (!(rosterTie && paymentsTie2 && checkinsTie) ? "the row buckets do not tie."
+        : !conservation ? "the money does not conserve."
+        : !refusalSharesOk ? "too many rows refused in " + (shM > 100 ? "members.csv (" + fmtT(shM) : shP > 100 ? "payments.csv (" + fmtT(shP) : "checkins.csv (" + fmtT(shC)) + "). Fix the export and run it again."
+        : "the audit changed when the rows were shuffled.");
+    }
+    const leakPct_tenths = pctTenths(M.leak, M.expectedTotal);
+    const verdict = !trusted ? "red" : leakPct_tenths > 50 ? "red" : M.leak > 0 ? "amber" : "green";
+    const verdictBanner = trusted && leakPct_tenths > 50 ? "DO NOT CALL IT CHURN" : "";
+
+    return {
+      settings: S, window: R.window, counts, money: M, leakPct_tenths,
+      findings: R.findings, leaders: R.leaders, over: R.over, offContract: R.offContract,
+      stillTraining: R.stillTraining, failedEvidence: R.failedEvidence, comps: R.comps,
+      held: P.held, parked, refused: P.refused,
+      recon: { rosterTie, paymentsTie: paymentsTie2, checkinsTie, conservation, refusalSharesOk,
+        refusedShareMembers_tenths: shM, refusedSharePayments_tenths: shP,
+        refusedShareCheckins_tenths: shC, shuffleOk, trusted, banner, verdict, verdictBanner },
+    };
+  }
+
+  root.DD = { audit, _cents: cents, _parseDate: parseDate, _halfUpDiv: halfUpDiv, _pctTenths: pctTenths };
+})(typeof window !== "undefined" ? window : (typeof module !== "undefined" ? module.exports : this));
+</script>
+<script>
+const SAMPLE_M = "Member,Name,Status,Joined,Dues,Billing Day,Status Date\nM-007,Jonas Merrick,Active,2024-05-12,79.00,3,\nM-014,Corin Vasquez,Active,2026-06-18,75.00,22,\nM-018,Vern Castellanos,Active,2023-01-10,72.00,5,\nM-023,Priya Nandakumar,Cancelled,2023-11-02,65.00,10,2026-09-30\nM-026,Lupe Ferreira,Active,2024-07-29,60.00,17,\nM-029,Odell Rainey,Active,2022-10-05,72.00,9,\nM-031,Dale Okafor,Cancelled,2024-02-11,59.00,4,2026-10-15\nM-033,Ossie Blanchard,Active,2025-06-20,79.00,14,\nM-039,Augusta Pell,Frozen,2021-09-14,85.00,8,2026-05-20\nM-044,Tess Arguello,Active,2022-03-01,88.00,1,\nM-048,Nadia Roost,Cancelled,2024-09-03,49.00,12,2026-07-31\nM-052,Hobart Quist,Active,2023-05-02,55.00,20,\nM-056,Perry Vance,Active,2020-11-30,95.00,25,\nM-058,Mireille Santos,Active,2024-01-15,59.00,7,\nM-061,Benedict Oyelaran,Active,2023-08-21,95.00,16,\nM-066,Fanta Keita,Active,2025-02-27,88.00,11,\nM-070,Ruben Thackeray,Active,2026-08-21,65.00,2,\nM-072,Sunny Albrecht,Active,2026-09-10,59.00,27,\nM-075,Gertie Mapp,Active,2021-04-08,45.00,19,\nM-077,Casimir Boyle,Active,2023-03-19,79.00,15,\nM-080,Harmon Ellsberg,Comp,2019-06-01,0.00,1,\nM-081,Dotty Lazare,Comp,2022-08-15,0.00,1,\nM-082,Ike Paulsen,Comp,2024-01-05,0.00,1,\nM-083,Winnie Drummond,Comp,2023-04-22,0.00,1,\nM-085,Arlo Pemberton,Frozen,2024-03-12,72.00,6,2026-03-25\nM-086,Blythe Okonkwo,Frozen,2023-07-19,65.00,11,2026-06-02\nM-087,Columbo Reyes,Frozen,2022-11-08,88.00,21,2026-08-14\nM-088,Delphine Marsh-Oto,Frozen,2025-01-26,55.00,9,2026-02-18\nM-089,Early Vandermeer,Frozen,2021-05-30,79.00,16,2026-10-05\nM-090,Faustina Bellweather,Cancelled,2023-02-14,65.00,7,2026-04-20\nM-091,Gideon Stackhouse,Cancelled,2024-06-03,59.00,13,2026-07-09\nM-092,Hyacinth Oduya,Cancelled,2022-09-27,72.00,24,2026-05-30\nM-093,Ignatius Ferrell,Cancelled,2025-03-11,49.00,18,2026-09-22\nM-094,Juniper Caldwell,Cancelled,2021-12-19,88.00,5,2026-11-10\nM-100,Abel Ashford,Active,2022-06-23,79.00,26,\nM-101,Birdie Bextor,Active,2023-06-09,59.00,12,\nM-102,Clement Carmody,Active,2022-03-02,95.00,26,\nM-103,Dovie Dunleavy,Active,2021-09-06,79.00,18,\nM-104,Ezra Eastman,Active,2021-11-18,59.00,1,\nM-105,Flora Fairweather,Active,2022-09-08,88.00,1,\nM-106,Gus Goodhart,Active,2023-03-10,65.00,15,\nM-107,Hattie Hollis,Active,2025-10-20,105.00,2,\nM-108,Ivo Ingleside,Active,2025-04-09,88.00,8,\nM-109,Jewel Jubilee,Active,2023-09-27,55.00,28,\nM-110,Kit Kessler,Active,2025-02-13,65.00,28,\nM-111,Lavinia Lockridge,Active,2020-01-27,88.00,2,\nM-112,Mose Mabry,Active,2024-07-18,45.00,1,\nM-113,Nola Northcutt,Active,2024-07-13,88.00,26,\nM-114,Otis Oatfield,Active,2020-06-04,55.00,6,\nM-115,Pearl Pickering,Active,2024-10-21,55.00,28,\nM-116,Quincy Quayle,Active,2023-02-03,65.00,21,\nM-117,Reba Rosamund,Active,2025-10-06,95.00,15,\nM-118,Silas Stroud,Active,2021-01-16,88.00,2,\nM-119,Tilda Tanaka,Active,2023-05-09,45.00,2,\nM-120,Ulysses Umber,Active,2022-09-26,72.00,28,\nM-121,Vada Voss,Active,2025-04-03,55.00,8,\nM-122,Wendell Wickham,Active,2025-05-19,59.00,8,\nM-123,Xenia Xiong,Active,2025-07-16,79.00,26,\nM-124,York Yarrow,Active,2021-02-25,95.00,6,\nM-125,Zora Zelinsky,Active,2025-05-06,88.00,12,\nM-126,Ambrose Abernathy,Active,2025-03-16,65.00,12,\nM-127,Bessie Bly,Active,2025-03-13,59.00,12,\nM-128,Cyrus Crane,Active,2022-12-06,95.00,8,\nM-129,Delta Duvall,Active,2022-01-14,55.00,18,\nM-007,Jonas Merrick (dup row),Active,2024-05-12,79.00,3,\nM-200,Petra Hollings,Trial,2026-10-02,39.00,9,\nM-201,Boone Latimer,Active,2026-13-01,59.00,12,\nM-202,Sibyl Cranmore,Active,2024-04-18,comped,7,\nM-203,Loyal Beckwith,Frozen,2023-06-29,65.00,15,\nM-204,Mavis Thorn,Active,2022-02-10,72.00,31,\n";
+const SAMPLE_P = "Payment,Date,Member,Amount,Status\nP-0001,2025-12-01,M-104,59.00,Paid\nP-0002,2025-12-01,M-105,88.00,Paid\nP-0003,2025-12-01,M-112,45.00,Paid\nP-0004,2025-12-02,M-107,105.00,Paid\nP-0005,2025-12-02,M-111,88.00,Paid\nP-0006,2025-12-02,M-118,88.00,Paid\nP-0007,2025-12-02,M-119,45.00,Paid\nP-0008,2025-12-03,M-007,79.00,Paid\nP-0009,2025-12-04,M-031,59.00,Paid\nP-0010,2025-12-05,M-018,72.00,Paid\nP-0011,2025-12-05,M-094,88.00,Paid\nP-0012,2025-12-06,M-085,72.00,Paid\nP-0013,2025-12-06,M-114,55.00,Paid\nP-0014,2025-12-06,M-124,95.00,Paid\nP-0015,2025-12-07,M-058,59.00,Paid\nP-0016,2025-12-07,M-090,65.00,Paid\nP-0017,2025-12-08,M-039,85.00,Paid\nP-0018,2025-12-08,M-108,88.00,Paid\nP-0019,2025-12-08,M-121,55.00,Paid\nP-0020,2025-12-08,M-122,59.00,Paid\nP-0021,2025-12-08,M-128,95.00,Paid\nP-0022,2025-12-09,M-029,72.00,Paid\nP-0023,2025-12-09,M-088,55.00,Paid\nP-0024,2025-12-10,M-023,65.00,Paid\nP-0025,2025-12-11,M-066,88.00,Paid\nP-0026,2025-12-11,M-086,65.00,Paid\nP-0027,2025-12-12,M-048,49.00,Paid\nP-0028,2025-12-12,M-101,59.00,Paid\nP-0029,2025-12-12,M-125,88.00,Paid\nP-0030,2025-12-12,M-126,65.00,Paid\nP-0031,2025-12-12,M-127,59.00,Paid\nP-0032,2025-12-13,M-091,59.00,Paid\nP-0033,2025-12-14,M-033,79.00,Paid\nP-0034,2025-12-15,M-077,79.00,Paid\nP-0035,2025-12-15,M-106,65.00,Paid\nP-0036,2025-12-15,M-117,95.00,Paid\nP-0037,2025-12-16,M-061,95.00,Paid\nP-0038,2025-12-16,M-089,79.00,Paid\nP-0039,2025-12-17,M-026,60.00,Paid\nP-0040,2025-12-18,M-093,49.00,Paid\nP-0041,2025-12-18,M-103,79.00,Paid\nP-0042,2025-12-18,M-129,55.00,Paid\nP-0043,2025-12-19,M-075,45.00,Paid\nP-0044,2025-12-20,M-052,55.00,Paid\nP-0045,2025-12-21,M-087,88.00,Paid\nP-0046,2025-12-21,M-116,65.00,Paid\nP-0047,2025-12-24,M-092,72.00,Paid\nP-0048,2025-12-25,M-056,95.00,Paid\nP-0049,2025-12-26,M-100,79.00,Paid\nP-0050,2025-12-26,M-102,95.00,Paid\nP-0051,2025-12-26,M-113,88.00,Paid\nP-0052,2025-12-26,M-123,79.00,Paid\nP-0053,2025-12-28,M-109,55.00,Paid\nP-0054,2025-12-28,M-110,65.00,Paid\nP-0055,2025-12-28,M-115,55.00,Paid\nP-0056,2025-12-28,M-120,72.00,Paid\nP-0057,2026-01-01,M-104,59.00,Paid\nP-0058,2026-01-01,M-105,88.00,Paid\nP-0059,2026-01-01,M-112,45.00,Paid\nP-0060,2026-01-02,M-111,88.00,Paid\nP-0061,2026-01-02,M-118,88.00,Paid\nP-0062,2026-01-02,M-119,45.00,Paid\nP-0063,2026-01-03,M-007,79.00,Paid\nP-0064,2026-01-04,M-031,59.00,Paid\nP-0065,2026-01-05,M-018,72.00,Paid\nP-0066,2026-01-05,M-044,88.00,Paid\nP-0067,2026-01-05,M-094,88.00,Paid\nP-0068,2026-01-06,M-085,72.00,Paid\nP-0069,2026-01-06,M-114,55.00,Paid\nP-0070,2026-01-06,M-124,95.00,Paid\nP-0071,2026-01-07,M-058,59.00,Paid\nP-0072,2026-01-07,M-090,65.00,Paid\nP-0073,2026-01-08,M-039,85.00,Paid\nP-0074,2026-01-08,M-108,88.00,Paid\nP-0075,2026-01-08,M-121,55.00,Paid\nP-0076,2026-01-08,M-122,59.00,Paid\nP-0077,2026-01-08,M-128,95.00,Paid\nP-0078,2026-01-09,M-029,72.00,Paid\nP-0079,2026-01-09,M-088,55.00,Paid\nP-0080,2026-01-10,M-023,65.00,Paid\nP-0081,2026-01-11,M-066,88.00,Paid\nP-0082,2026-01-11,M-086,65.00,Paid\nP-0083,2026-01-12,M-048,49.00,Paid\nP-0084,2026-01-12,M-101,59.00,Paid\nP-0085,2026-01-12,M-125,88.00,Paid\nP-0086,2026-01-12,M-126,65.00,Paid\nP-0087,2026-01-12,M-127,59.00,Paid\nP-0088,2026-01-13,M-091,59.00,Paid\nP-0089,2026-01-14,M-033,79.00,Paid\nP-0090,2026-01-15,M-077,79.00,Paid\nP-0091,2026-01-15,M-106,65.00,Paid\nP-0092,2026-01-15,M-117,95.00,Paid\nP-0093,2026-01-16,M-061,95.00,Paid\nP-0094,2026-01-16,M-089,79.00,Paid\nP-0095,2026-01-17,M-026,60.00,Paid\nP-0096,2026-01-18,M-093,49.00,Paid\nP-0097,2026-01-18,M-103,79.00,Paid\nP-0098,2026-01-18,M-129,55.00,Paid\nP-0099,2026-01-19,M-075,45.00,Paid\nP-0100,2026-01-20,M-052,55.00,Paid\nP-0101,2026-01-21,M-087,88.00,Paid\nP-0102,2026-01-21,M-116,65.00,Paid\nP-0103,2026-01-24,M-092,72.00,Paid\nP-0104,2026-01-25,M-056,95.00,Paid\nP-0105,2026-01-26,M-100,79.00,Paid\nP-0106,2026-01-26,M-102,95.00,Paid\nP-0107,2026-01-26,M-113,88.00,Paid\nP-0108,2026-01-26,M-123,79.00,Paid\nP-0109,2026-01-28,M-109,55.00,Paid\nP-0110,2026-01-28,M-110,65.00,Paid\nP-0111,2026-01-28,M-115,55.00,Paid\nP-0112,2026-01-28,M-120,72.00,Paid\nP-0113,2026-02-01,M-104,59.00,Paid\nP-0114,2026-02-01,M-105,88.00,Paid\nP-0115,2026-02-01,M-112,45.00,Paid\nP-0116,2026-02-02,M-111,88.00,Paid\nP-0117,2026-02-02,M-118,88.00,Paid\nP-0118,2026-02-02,M-119,45.00,Paid\nP-0119,2026-02-03,M-007,79.00,Paid\nP-0120,2026-02-04,M-031,59.00,Paid\nP-0121,2026-02-05,M-018,72.00,Paid\nP-0122,2026-02-05,M-044,88.00,Paid\nP-0123,2026-02-05,M-094,88.00,Paid\nP-0124,2026-02-06,M-085,72.00,Paid\nP-0125,2026-02-06,M-114,55.00,Paid\nP-0126,2026-02-06,M-124,95.00,Paid\nP-0127,2026-02-07,M-058,59.00,Paid\nP-0128,2026-02-07,M-090,65.00,Paid\nP-0129,2026-02-08,M-039,85.00,Paid\nP-0130,2026-02-08,M-108,88.00,Paid\nP-0131,2026-02-08,M-121,55.00,Paid\nP-0132,2026-02-08,M-122,59.00,Paid\nP-0133,2026-02-08,M-128,95.00,Paid\nP-0134,2026-02-09,M-088,55.00,Paid\nP-0135,2026-02-10,M-023,65.00,Paid\nP-0136,2026-02-11,M-066,88.00,Paid\nP-0137,2026-02-11,M-086,65.00,Paid\nP-0138,2026-02-12,M-048,49.00,Paid\nP-0139,2026-02-12,M-101,59.00,Paid\nP-0140,2026-02-12,M-125,88.00,Paid\nP-0141,2026-02-12,M-126,65.00,Paid\nP-0142,2026-02-12,M-127,59.00,Paid\nP-0143,2026-02-13,M-091,59.00,Paid\nP-0144,2026-02-14,M-033,79.00,Paid\nP-0145,2026-02-15,M-077,79.00,Paid\nP-0146,2026-02-15,M-106,65.00,Paid\nP-0147,2026-02-15,M-117,95.00,Paid\nP-0148,2026-02-16,M-061,95.00,Paid\nP-0149,2026-02-16,M-089,79.00,Paid\nP-0150,2026-02-17,M-026,60.00,Paid\nP-0151,2026-02-18,M-093,49.00,Paid\nP-0152,2026-02-18,M-103,79.00,Paid\nP-0153,2026-02-18,M-129,55.00,Paid\nP-0154,2026-02-19,M-075,45.00,Paid\nP-0155,2026-02-20,M-052,55.00,Paid\nP-0156,2026-02-21,M-087,88.00,Paid\nP-0157,2026-02-21,M-116,65.00,Paid\nP-0158,2026-02-24,M-092,72.00,Paid\nP-0159,2026-02-25,M-056,95.00,Paid\nP-0160,2026-02-26,M-100,79.00,Paid\nP-0161,2026-02-26,M-102,95.00,Paid\nP-0162,2026-02-26,M-113,88.00,Paid\nP-0163,2026-02-26,M-123,79.00,Paid\nP-0164,2026-02-28,M-109,55.00,Paid\nP-0165,2026-02-28,M-110,65.00,Paid\nP-0166,2026-02-28,M-115,55.00,Paid\nP-0167,2026-02-28,M-120,72.00,Paid\nP-0168,2026-02-30,M-018,72.00,Paid\nP-0169,2026-03-01,M-104,59.00,Paid\nP-0170,2026-03-01,M-105,88.00,Paid\nP-0171,2026-03-01,M-112,45.00,Paid\nP-0172,2026-03-02,M-107,105.00,Paid\nP-0173,2026-03-02,M-111,88.00,Paid\nP-0174,2026-03-02,M-118,88.00,Paid\nP-0175,2026-03-02,M-119,45.00,Paid\nP-0176,2026-03-03,M-007,79.00,Paid\nP-0177,2026-03-04,M-031,59.00,Paid\nP-0178,2026-03-05,M-018,72.00,Paid\nP-0179,2026-03-05,M-044,88.00,Paid\nP-0180,2026-03-05,M-094,88.00,Paid\nP-0181,2026-03-06,M-085,72.00,Paid\nP-0182,2026-03-06,M-114,55.00,Paid\nP-0183,2026-03-06,M-124,95.00,Paid\nP-0184,2026-03-07,M-058,59.00,Paid\nP-0185,2026-03-07,M-090,65.00,Paid\nP-0186,2026-03-08,M-039,85.00,Paid\nP-0187,2026-03-08,M-108,88.00,Paid\nP-0188,2026-03-08,M-121,55.00,Paid\nP-0189,2026-03-08,M-122,59.00,Paid\nP-0190,2026-03-08,M-128,95.00,Paid\nP-0191,2026-03-10,M-023,65.00,Paid\nP-0192,2026-03-11,M-066,88.00,Paid\nP-0193,2026-03-11,M-086,65.00,Paid\nP-0194,2026-03-12,M-048,49.00,Paid\nP-0195,2026-03-12,M-101,59.00,Paid\nP-0196,2026-03-12,M-125,88.00,Paid\nP-0197,2026-03-12,M-126,65.00,Paid\nP-0198,2026-03-12,M-127,59.00,Paid\nP-0199,2026-03-13,M-091,59.00,Paid\nP-0200,2026-03-14,M-033,79.00,Paid\nP-0201,2026-03-15,M-077,79.00,Paid\nP-0202,2026-03-15,M-077,79.00,Paid\nP-0203,2026-03-15,M-106,65.00,Paid\nP-0204,2026-03-15,M-117,95.00,Paid\nP-0205,2026-03-16,M-061,95.00,Paid\nP-0206,2026-03-16,M-089,79.00,Paid\nP-0207,2026-03-17,M-026,57.00,Paid\nP-0208,2026-03-18,M-093,49.00,Paid\nP-0209,2026-03-18,M-103,79.00,Paid\nP-0210,2026-03-18,M-129,55.00,Paid\nP-0211,2026-03-19,M-075,45.00,Paid\nP-0212,2026-03-20,M-052,55.00,Paid\nP-0213,2026-03-20,M-077,79.00,Refunded\nP-0214,2026-03-21,M-087,88.00,Paid\nP-0215,2026-03-21,M-116,65.00,Paid\nP-0216,2026-03-24,M-092,72.00,Paid\nP-0217,2026-03-25,M-056,95.00,Paid\nP-0218,2026-03-26,M-100,79.00,Paid\nP-0219,2026-03-26,M-102,95.00,Paid\nP-0220,2026-03-26,M-113,88.00,Paid\nP-0221,2026-03-26,M-123,79.00,Paid\nP-0222,2026-03-28,M-109,55.00,Paid\nP-0223,2026-03-28,M-110,65.00,Paid\nP-0224,2026-03-28,M-115,55.00,Paid\nP-0225,2026-03-28,M-120,72.00,Paid\nP-0226,2026-04-01,M-104,59.00,Paid\nP-0227,2026-04-01,M-105,82.00,Paid\nP-0228,2026-04-01,M-112,45.00,Paid\nP-0229,2026-04-02,M-107,105.00,Paid\nP-0230,2026-04-02,M-111,88.00,Paid\nP-0231,2026-04-02,M-118,88.00,Paid\nP-0232,2026-04-02,M-119,45.00,Paid\nP-0233,2026-04-03,M-007,79.00,Paid\nP-0234,2026-04-04,M-031,59.00,Paid\nP-0235,2026-04-05,M-018,72.00,Paid\nP-0236,2026-04-05,M-044,88.00,Paid\nP-0237,2026-04-05,M-094,88.00,Paid\nP-0238,2026-04-06,M-114,55.00,Paid\nP-0239,2026-04-06,M-124,95.00,Paid\nP-0240,2026-04-07,M-058,59.00,Paid\nP-0241,2026-04-07,M-090,65.00,Paid\nP-0242,2026-04-08,M-039,85.00,Paid\nP-0243,2026-04-08,M-108,88.00,Paid\nP-0244,2026-04-08,M-121,55.00,Paid\nP-0245,2026-04-08,M-122,59.00,Paid\nP-0246,2026-04-08,M-128,95.00,Paid\nP-0247,2026-04-10,M-023,65.00,Paid\nP-0248,2026-04-11,M-066,88.00,Paid\nP-0249,2026-04-11,M-086,65.00,Paid\nP-0250,2026-04-12,M-048,49.00,Paid\nP-0251,2026-04-12,M-101,59.00,Paid\nP-0252,2026-04-12,M-125,88.00,Paid\nP-0253,2026-04-12,M-126,65.00,Paid\nP-0254,2026-04-12,M-127,59.00,Paid\nP-0255,2026-04-12,M-999,59.00,Paid\nP-0256,2026-04-13,M-091,59.00,Paid\nP-0257,2026-04-14,M-033,79.00,Paid\nP-0258,2026-04-15,M-077,79.00,Paid\nP-0259,2026-04-15,M-106,65.00,Paid\nP-0260,2026-04-15,M-117,95.00,Paid\nP-0261,2026-04-16,M-061,95.00,Paid\nP-0262,2026-04-16,M-089,79.00,Paid\nP-0263,2026-04-17,M-026,60.00,Paid\nP-0264,2026-04-18,M-093,49.00,Paid\nP-0265,2026-04-18,M-103,79.00,Paid\nP-0266,2026-04-18,M-129,55.00,Paid\nP-0267,2026-04-19,M-075,45.00,Paid\nP-0268,2026-04-20,M-052,55.00,Paid\nP-0269,2026-04-21,M-087,88.00,Paid\nP-0270,2026-04-21,M-116,65.00,Paid\nP-0271,2026-04-24,M-092,72.00,Paid\nP-0272,2026-04-25,M-056,95.00,Failed\nP-0273,2026-04-26,M-100,79.00,Paid\nP-0274,2026-04-26,M-102,95.00,Paid\nP-0275,2026-04-26,M-123,79.00,Paid\nP-0276,2026-04-28,M-056,95.00,Paid\nP-0277,2026-04-28,M-109,55.00,Paid\nP-0278,2026-04-28,M-110,65.00,Paid\nP-0279,2026-04-28,M-115,55.00,Paid\nP-0280,2026-04-28,M-120,72.00,Paid\nP-0281,2026-05-01,M-104,59.00,Paid\nP-0282,2026-05-01,M-105,88.00,Paid\nP-0283,2026-05-01,M-112,45.00,Paid\nP-0284,2026-05-02,M-107,105.00,Paid\nP-0285,2026-05-02,M-111,88.00,Paid\nP-0286,2026-05-02,M-118,88.00,Paid\nP-0287,2026-05-02,M-119,45.00,Paid\nP-0288,2026-05-03,M-007,79.00,Paid\nP-0289,2026-05-04,M-031,59.00,Paid\nP-0290,2026-05-05,M-018,72.00,Paid\nP-0291,2026-05-05,M-044,88.00,Paid\nP-0292,2026-05-05,M-094,88.00,Paid\nP-0293,2026-05-06,M-114,55.00,Paid\nP-0294,2026-05-06,M-124,95.00,Paid\nP-0295,2026-05-07,M-058,59.00,Paid\nP-0296,2026-05-08,M-039,85.00,Paid\nP-0297,2026-05-08,M-108,88.00,Paid\nP-0298,2026-05-08,M-121,55.00,Paid\nP-0299,2026-05-08,M-122,59.00,Paid\nP-0300,2026-05-08,M-128,95.00,Paid\nP-0300,2026-05-08,M-128,95.00,Paid\nP-0301,2026-05-09,M-029,72.00,Paid\nP-0302,2026-05-09,,65.00,Paid\nP-0303,2026-05-10,M-023,65.00,Paid\nP-0304,2026-05-11,M-066,88.00,Paid\nP-0305,2026-05-11,M-086,65.00,Paid\nP-0306,2026-05-12,M-048,49.00,Paid\nP-0307,2026-05-12,M-101,59.00,Paid\nP-0308,2026-05-12,M-125,88.00,Paid\nP-0309,2026-05-12,M-126,65.00,Paid\nP-0310,2026-05-12,M-127,59.00,Paid\nP-0311,2026-05-13,M-091,59.00,Paid\nP-0312,2026-05-14,M-033,79.00,Paid\nP-0313,2026-05-15,M-077,79.00,Paid\nP-0314,2026-05-15,M-106,65.00,Paid\nP-0315,2026-05-15,M-117,95.00,Paid\nP-0316,2026-05-16,M-061,95.00,Paid\nP-0317,2026-05-16,M-089,79.00,Paid\nP-0318,2026-05-17,M-026,60.00,Paid\nP-0319,2026-05-18,M-093,49.00,Paid\nP-0320,2026-05-18,M-103,79.00,Paid\nP-0321,2026-05-18,M-129,55.00,Paid\nP-0322,2026-05-19,M-075,33.00,Paid\nP-0323,2026-05-20,M-052,55.00,Paid\nP-0324,2026-05-21,M-087,88.00,Paid\nP-0325,2026-05-21,M-116,65.00,Paid\nP-0326,2026-05-24,M-092,72.00,Paid\nP-0327,2026-05-25,M-056,95.00,Paid\nP-0328,2026-05-26,M-100,79.00,Paid\nP-0329,2026-05-26,M-113,88.00,Paid\nP-0330,2026-05-26,M-123,79.00,Paid\nP-0331,2026-05-28,M-109,55.00,Paid\nP-0332,2026-05-28,M-110,65.00,Paid\nP-0333,2026-05-28,M-115,55.00,Paid\nP-0334,2026-05-28,M-120,72.00,Paid\nP-0335,2026-06-01,M-104,59.00,Paid\nP-0336,2026-06-01,M-105,88.00,Paid\nP-0337,2026-06-01,M-112,45.00,Paid\nP-0338,2026-06-02,M-107,105.00,Paid\nP-0339,2026-06-02,M-111,88.00,Paid\nP-0340,2026-06-02,M-118,88.00,Paid\nP-0341,2026-06-02,M-119,45.00,Paid\nP-0342,2026-06-03,M-007,79.00,Paid\nP-0343,2026-06-04,M-031,59.00,Paid\nP-0344,2026-06-05,M-018,72.00,Paid\nP-0345,2026-06-05,M-044,88.00,Paid\nP-0346,2026-06-05,M-094,88.00,Paid\nP-0347,2026-06-06,M-114,55.00,Paid\nP-0348,2026-06-06,M-124,95.00,Paid\nP-0349,2026-06-07,M-058,59.00,Failed\nP-0350,2026-06-08,M-108,88.00,Paid\nP-0351,2026-06-08,M-121,55.00,Paid\nP-0352,2026-06-08,M-122,59.00,Paid\nP-0353,2026-06-08,M-128,95.00,Paid\nP-0354,2026-06-09,M-029,72.00,Paid\nP-0355,2026-06-10,M-023,65.00,Paid\nP-0356,2026-06-11,M-066,88.00,Paid\nP-0357,2026-06-12,M-048,49.00,Paid\nP-0358,2026-06-12,M-101,59.00,Paid\nP-0359,2026-06-12,M-125,88.00,Paid\nP-0360,2026-06-12,M-126,65.00,Paid\nP-0361,2026-06-13,M-091,59.00,Paid\nP-0362,2026-06-14,M-033,79.00,Paid\nP-0363,2026-06-14,M-026,sixty,Paid\nP-0364,2026-06-15,M-077,79.00,Paid\nP-0365,2026-06-15,M-106,65.00,Paid\nP-0366,2026-06-15,M-117,95.00,Paid\nP-0367,2026-06-16,M-061,95.00,Paid\nP-0368,2026-06-16,M-089,79.00,Paid\nP-0369,2026-06-17,M-026,60.00,Paid\nP-0370,2026-06-18,M-093,49.00,Paid\nP-0371,2026-06-18,M-103,79.00,Paid\nP-0372,2026-06-18,M-129,55.00,Paid\nP-0373,2026-06-19,M-075,45.00,Paid\nP-0374,2026-06-21,M-087,88.00,Paid\nP-0375,2026-06-21,M-116,65.00,Paid\nP-0376,2026-06-22,M-014,75.00,Paid\nP-0377,2026-06-25,M-056,95.00,Paid\nP-0378,2026-06-26,M-100,79.00,Paid\nP-0379,2026-06-26,M-102,95.00,Paid\nP-0380,2026-06-26,M-113,88.00,Paid\nP-0381,2026-06-26,M-123,79.00,Paid\nP-0382,2026-06-28,M-109,55.00,Paid\nP-0383,2026-06-28,M-110,65.00,Paid\nP-0384,2026-06-28,M-115,55.00,Paid\nP-0385,2026-06-28,M-120,72.00,Paid\nP-0386,2026-07-01,M-104,59.00,Paid\nP-0387,2026-07-01,M-105,88.00,Paid\nP-0388,2026-07-01,M-112,45.00,Paid\nP-0389,2026-07-02,M-107,105.00,Paid\nP-0390,2026-07-02,M-111,88.00,Paid\nP-0391,2026-07-02,M-118,88.00,Paid\nP-0392,2026-07-02,M-119,45.00,Paid\nP-0393,2026-07-03,M-007,79.00,Failed\nP-0394,2026-07-04,M-031,59.00,Paid\nP-0395,2026-07-05,M-018,72.00,Paid\nP-0396,2026-07-05,M-044,88.00,Paid\nP-0397,2026-07-05,M-094,88.00,Paid\nP-0398,2026-07-06,M-114,55.00,Paid\nP-0399,2026-07-06,M-124,95.00,Paid\nP-0400,2026-07-07,M-058,59.00,Failed\nP-0401,2026-07-08,M-039,85.00,Paid\nP-0402,2026-07-08,M-108,88.00,Paid\nP-0403,2026-07-08,M-121,55.00,Paid\nP-0404,2026-07-08,M-122,59.00,Paid\nP-0405,2026-07-08,M-128,95.00,Paid\nP-0406,2026-07-09,M-029,72.00,Paid\nP-0407,2026-07-10,M-023,65.00,Paid\nP-0408,2026-07-10,M-052,55.00,Paid\nP-0409,2026-07-11,M-066,88.00,Paid\nP-0410,2026-07-12,M-048,49.00,Paid\nP-0411,2026-07-12,M-101,59.00,Paid\nP-0412,2026-07-12,M-125,88.00,Paid\nP-0413,2026-07-12,M-126,65.00,Paid\nP-0414,2026-07-12,M-127,59.00,Paid\nP-0415,2026-07-14,M-033,79.00,Paid\nP-0416,2026-07-15,M-077,79.00,Paid\nP-0417,2026-07-15,M-106,65.00,Paid\nP-0418,2026-07-15,M-117,95.00,Paid\nP-0419,2026-07-16,M-061,95.00,Paid\nP-0420,2026-07-16,M-089,79.00,Paid\nP-0421,2026-07-17,M-026,60.00,Paid\nP-0422,2026-07-18,M-093,49.00,Paid\nP-0423,2026-07-18,M-103,79.00,Paid\nP-0424,2026-07-18,M-129,55.00,Paid\nP-0425,2026-07-19,M-075,45.00,Paid\nP-0426,2026-07-20,M-052,55.00,Paid\nP-0427,2026-07-21,M-087,88.00,Paid\nP-0428,2026-07-25,M-056,95.00,Paid\nP-0429,2026-07-26,M-100,79.00,Paid\nP-0430,2026-07-26,M-102,95.00,Paid\nP-0431,2026-07-26,M-113,88.00,Paid\nP-0432,2026-07-26,M-123,79.00,Paid\nP-0433,2026-07-28,M-109,55.00,Paid\nP-0434,2026-07-28,M-110,65.00,Paid\nP-0435,2026-07-28,M-115,55.00,Paid\nP-0436,2026-07-28,M-120,72.00,Paid\nP-0437,2026-08-01,M-104,59.00,Paid\nP-0438,2026-08-01,M-105,88.00,Paid\nP-0439,2026-08-01,M-112,45.00,Paid\nP-0440,2026-08-02,M-107,105.00,Paid\nP-0441,2026-08-02,M-111,88.00,Paid\nP-0442,2026-08-02,M-118,88.00,Paid\nP-0443,2026-08-02,M-119,36.00,Paid\nP-0444,2026-08-03,M-007,79.00,Failed\nP-0445,2026-08-03,M-033,79.00,Pending\nP-0446,2026-08-04,M-031,59.00,Paid\nP-0447,2026-08-05,M-018,64.00,Paid\nP-0448,2026-08-05,M-044,88.00,Paid\nP-0449,2026-08-05,M-094,88.00,Paid\nP-0450,2026-08-06,M-114,55.00,Paid\nP-0451,2026-08-06,M-124,95.00,Paid\nP-0452,2026-08-08,M-039,85.00,Paid\nP-0453,2026-08-08,M-108,88.00,Paid\nP-0454,2026-08-08,M-121,55.00,Paid\nP-0455,2026-08-08,M-122,59.00,Paid\nP-0456,2026-08-08,M-128,95.00,Paid\nP-0457,2026-08-09,M-029,72.00,Paid\nP-0458,2026-08-10,M-023,65.00,Paid\nP-0459,2026-08-11,M-066,88.00,Paid\nP-0460,2026-08-12,M-048,49.00,Paid\nP-0461,2026-08-12,M-101,59.00,Paid\nP-0462,2026-08-12,M-125,88.00,Paid\nP-0463,2026-08-12,M-126,65.00,Paid\nP-0464,2026-08-12,M-127,59.00,Paid\nP-0465,2026-08-14,M-033,79.00,Paid\nP-0466,2026-08-15,M-077,79.00,Paid\nP-0467,2026-08-15,M-106,65.00,Paid\nP-0468,2026-08-15,M-117,95.00,Paid\nP-0469,2026-08-16,M-061,95.00,Paid\nP-0470,2026-08-16,M-089,79.00,Paid\nP-0471,2026-08-17,M-026,60.00,Paid\nP-0472,2026-08-18,M-093,49.00,Paid\nP-0473,2026-08-18,M-103,79.00,Paid\nP-0474,2026-08-18,M-129,55.00,Paid\nP-0475,2026-08-19,M-075,45.00,Paid\nP-0476,2026-08-20,M-052,55.00,Paid\nP-0477,2026-08-21,M-116,65.00,Paid\nP-0478,2026-08-25,M-056,95.00,Paid\nP-0479,2026-08-26,M-100,79.00,Paid\nP-0480,2026-08-26,M-102,95.00,Paid\nP-0481,2026-08-26,M-123,79.00,Paid\nP-0482,2026-08-28,M-109,55.00,Paid\nP-0483,2026-08-28,M-110,65.00,Paid\nP-0484,2026-08-28,M-115,55.00,Paid\nP-0485,2026-08-28,M-120,72.00,Paid\nP-0486,2026-09-01,M-104,59.00,Paid\nP-0487,2026-09-01,M-105,88.00,Paid\nP-0488,2026-09-01,M-112,45.00,Paid\nP-0489,2026-09-02,M-070,65.00,Paid\nP-0490,2026-09-02,M-107,105.00,Paid\nP-0491,2026-09-02,M-118,88.00,Paid\nP-0492,2026-09-02,M-119,45.00,Paid\nP-0493,2026-09-03,M-007,79.00,Failed\nP-0494,2026-09-04,M-031,59.00,Paid\nP-0495,2026-09-05,M-018,72.00,Paid\nP-0496,2026-09-05,M-044,88.00,Paid\nP-0497,2026-09-05,M-094,88.00,Paid\nP-0498,2026-09-06,M-114,55.00,Paid\nP-0499,2026-09-06,M-124,95.00,Paid\nP-0500,2026-09-08,M-108,88.00,Paid\nP-0501,2026-09-08,M-121,55.00,Paid\nP-0502,2026-09-08,M-122,59.00,Paid\nP-0503,2026-09-08,M-128,95.00,Paid\nP-0504,2026-09-09,M-029,72.00,Paid\nP-0505,2026-09-10,M-023,65.00,Paid\nP-0506,2026-09-11,M-066,88.00,Paid\nP-0507,2026-09-12,M-048,49.00,Paid\nP-0508,2026-09-12,M-101,59.00,Paid\nP-0509,2026-09-12,M-125,88.00,Paid\nP-0510,2026-09-12,M-126,65.00,Paid\nP-0511,2026-09-12,M-127,59.00,Paid\nP-0512,2026-09-14,M-033,79.00,Paid\nP-0513,2026-09-15,M-077,79.00,Paid\nP-0514,2026-09-15,M-106,65.00,Paid\nP-0515,2026-09-15,M-117,95.00,Paid\nP-0516,2026-09-16,M-061,95.00,Paid\nP-0517,2026-09-16,M-089,79.00,Paid\nP-0518,2026-09-17,M-026,60.00,Paid\nP-0519,2026-09-18,M-093,49.00,Paid\nP-0520,2026-09-18,M-103,79.00,Paid\nP-0521,2026-09-18,M-129,55.00,Paid\nP-0522,2026-09-18,M-075,52.00,Refunded\nP-0523,2026-09-19,M-075,45.00,Paid\nP-0524,2026-09-20,M-052,55.00,Paid\nP-0525,2026-09-21,M-116,65.00,Paid\nP-0526,2026-09-25,M-056,95.00,Paid\nP-0527,2026-09-26,M-100,79.00,Paid\nP-0528,2026-09-26,M-102,95.00,Paid\nP-0529,2026-09-26,M-113,88.00,Paid\nP-0530,2026-09-26,M-123,79.00,Paid\nP-0531,2026-09-27,M-072,59.00,Paid\nP-0532,2026-09-28,M-109,55.00,Paid\nP-0533,2026-09-28,M-110,65.00,Paid\nP-0534,2026-09-28,M-115,55.00,Paid\nP-0535,2026-09-28,M-120,72.00,Paid\nP-0536,2026-10-01,M-104,59.00,Paid\nP-0537,2026-10-01,M-105,88.00,Paid\nP-0538,2026-10-01,M-112,45.00,Paid\nP-0539,2026-10-02,M-070,65.00,Paid\nP-0540,2026-10-02,M-107,105.00,Paid\nP-0541,2026-10-02,M-111,88.00,Paid\nP-0542,2026-10-02,M-118,88.00,Paid\nP-0543,2026-10-02,M-119,45.00,Paid\nP-0544,2026-10-04,M-031,59.00,Paid\nP-0545,2026-10-05,M-018,72.00,Paid\nP-0546,2026-10-05,M-044,88.00,Paid\nP-0547,2026-10-05,M-094,88.00,Paid\nP-0548,2026-10-06,M-114,55.00,Paid\nP-0549,2026-10-06,M-124,95.00,Paid\nP-0550,2026-10-08,M-108,88.00,Paid\nP-0551,2026-10-08,M-121,55.00,Paid\nP-0552,2026-10-08,M-128,95.00,Paid\nP-0553,2026-10-09,M-029,72.00,Paid\nP-0554,2026-10-11,M-066,88.00,Failed\nP-0555,2026-10-12,M-101,59.00,Paid\nP-0556,2026-10-12,M-125,88.00,Paid\nP-0557,2026-10-12,M-126,65.00,Paid\nP-0558,2026-10-12,M-127,59.00,Paid\nP-0559,2026-10-14,M-033,79.00,Paid\nP-0560,2026-10-15,M-077,79.00,Paid\nP-0561,2026-10-15,M-106,65.00,Paid\nP-0562,2026-10-15,M-117,95.00,Paid\nP-0563,2026-10-16,M-033,79.00,Paid\nP-0564,2026-10-16,M-061,95.00,Paid\nP-0565,2026-10-17,M-026,60.00,Paid\nP-0566,2026-10-18,M-103,79.00,Paid\nP-0567,2026-10-18,M-129,55.00,Paid\nP-0568,2026-10-19,M-075,45.00,Paid\nP-0569,2026-10-20,M-052,55.00,Paid\nP-0570,2026-10-21,M-116,65.00,Paid\nP-0571,2026-10-25,M-056,95.00,Paid\nP-0572,2026-10-26,M-100,79.00,Paid\nP-0573,2026-10-26,M-102,95.00,Paid\nP-0574,2026-10-26,M-113,88.00,Paid\nP-0575,2026-10-26,M-123,79.00,Paid\nP-0576,2026-10-27,M-072,59.00,Paid\nP-0577,2026-10-28,M-109,55.00,Paid\nP-0578,2026-10-28,M-110,65.00,Paid\nP-0579,2026-10-28,M-115,55.00,Paid\nP-0580,2026-10-28,M-120,72.00,Paid\nP-0581,2026-11-01,M-104,59.00,Paid\nP-0582,2026-11-01,M-105,88.00,Paid\nP-0583,2026-11-01,M-112,45.00,Paid\nP-0584,2026-11-02,M-070,65.00,Paid\nP-0585,2026-11-02,M-107,105.00,Paid\nP-0586,2026-11-02,M-111,88.00,Paid\nP-0587,2026-11-02,M-118,88.00,Paid\nP-0588,2026-11-02,M-119,45.00,Paid\nP-0589,2026-11-05,M-018,72.00,Paid\nP-0590,2026-11-05,M-044,88.00,Paid\nP-0591,2026-11-05,M-094,88.00,Paid\nP-0592,2026-11-06,M-114,55.00,Paid\nP-0593,2026-11-08,M-108,88.00,Paid\nP-0594,2026-11-08,M-121,55.00,Paid\nP-0595,2026-11-08,M-128,95.00,Paid\nP-0596,2026-11-09,M-029,72.00,Paid\nP-0597,2026-11-12,M-101,59.00,Paid\nP-0598,2026-11-12,M-125,88.00,Paid\nP-0599,2026-11-12,M-126,65.00,Paid\nP-0600,2026-11-12,M-127,59.00,Paid\nP-0601,2026-11-14,M-033,79.00,Paid\nP-0602,2026-11-15,M-077,79.00,Paid\nP-0603,2026-11-15,M-106,65.00,Paid\nP-0604,2026-11-15,M-117,95.00,Paid\nP-0605,2026-11-16,M-061,95.00,Failed\nP-0606,2026-11-17,M-026,60.00,Paid\nP-0607,2026-11-18,M-103,79.00,Paid\nP-0608,2026-11-18,M-129,55.00,Paid\nP-0609,2026-11-19,M-075,45.00,Paid\nP-0610,2026-11-20,M-052,55.00,Paid\nP-0611,2026-11-21,M-116,65.00,Paid\nP-0612,2026-11-25,M-056,95.00,Paid\nP-0613,2026-11-26,M-100,79.00,Paid\nP-0614,2026-11-26,M-102,95.00,Paid\nP-0615,2026-11-26,M-113,88.00,Paid\nP-0616,2026-11-26,M-123,79.00,Paid\nP-0617,2026-11-27,M-072,59.00,Paid\nP-0618,2026-11-28,M-044,88.00,Paid\nP-0619,2026-11-28,M-109,55.00,Paid\nP-0620,2026-11-28,M-110,65.00,Paid\nP-0621,2026-11-28,M-115,55.00,Paid\nP-0622,2026-11-28,M-120,72.00,Paid\n";
+const SAMPLE_C = "Date,Member\n2025-12-01,M-007\n2025-12-01,M-023\n2025-12-01,M-085\n2025-12-01,M-100\n2025-12-01,M-101\n2025-12-01,M-104\n2025-12-01,M-112\n2025-12-01,M-116\n2025-12-01,M-122\n2025-12-01,M-125\n2025-12-01,M-126\n2025-12-02,M-007\n2025-12-02,M-031\n2025-12-02,M-056\n2025-12-02,M-066\n2025-12-02,M-090\n2025-12-02,M-092\n2025-12-02,M-104\n2025-12-02,M-109\n2025-12-02,M-116\n2025-12-02,M-124\n2025-12-02,M-129\n2025-12-03,M-007\n2025-12-03,M-033\n2025-12-03,M-039\n2025-12-03,M-052\n2025-12-03,M-056\n2025-12-03,M-075\n2025-12-03,M-092\n2025-12-03,M-106\n2025-12-03,M-116\n2025-12-04,M-052\n2025-12-04,M-056\n2025-12-04,M-066\n2025-12-04,M-083\n2025-12-04,M-109\n2025-12-04,M-114\n2025-12-04,M-124\n2025-12-04,M-126\n2025-12-05,M-033\n2025-12-05,M-058\n2025-12-05,M-081\n2025-12-05,M-089\n2025-12-05,M-103\n2025-12-05,M-109\n2025-12-05,M-112\n2025-12-05,M-119\n2025-12-05,M-127\n2025-12-06,M-039\n2025-12-06,M-058\n2025-12-06,M-075\n2025-12-06,M-080\n2025-12-06,M-083\n2025-12-06,M-094\n2025-12-06,M-102\n2025-12-06,M-105\n2025-12-06,M-120\n2025-12-06,M-124\n2025-12-06,M-127\n2025-12-07,M-007\n2025-12-07,M-033\n2025-12-07,M-048\n2025-12-07,M-061\n2025-12-07,M-088\n2025-12-07,M-093\n2025-12-07,M-102\n2025-12-07,M-103\n2025-12-07,M-107\n2025-12-07,M-116\n2025-12-07,M-119\n2025-12-08,M-029\n2025-12-08,M-089\n2025-12-08,M-103\n2025-12-08,M-109\n2025-12-08,M-111\n2025-12-09,M-018\n2025-12-09,M-023\n2025-12-09,M-086\n2025-12-09,M-100\n2025-12-09,M-103\n2025-12-09,M-119\n2025-12-09,M-128\n2025-12-10,M-029\n2025-12-10,M-031\n2025-12-10,M-033\n2025-12-10,M-093\n2025-12-10,M-105\n2025-12-10,M-106\n2025-12-10,M-110\n2025-12-10,M-117\n2025-12-10,M-129\n2025-12-11,M-080\n2025-12-11,M-119\n2025-12-11,M-121\n2025-12-12,M-018\n2025-12-12,M-039\n2025-12-12,M-066\n2025-12-12,M-087\n2025-12-12,M-101\n2025-12-12,M-112\n2025-12-12,M-119\n2025-12-12,M-122\n2025-12-12,M-123\n2025-12-12,M-127\n2025-12-13,M-023\n2025-12-13,M-066\n2025-12-13,M-107\n2025-12-13,M-109\n2025-12-13,M-115\n2025-12-13,M-116\n2025-12-13,M-121\n2025-12-14,M-044\n2025-12-14,M-061\n2025-12-14,M-066\n2025-12-14,M-085\n2025-12-14,M-091\n2025-12-14,M-102\n2025-12-14,M-109\n2025-12-14,M-112\n2025-12-14,M-123\n2025-12-14,M-124\n2025-12-14,M-125\n2025-12-15,M-007\n2025-12-15,M-018\n2025-12-15,M-026\n2025-12-15,M-039\n2025-12-15,M-044\n2025-12-15,M-056\n2025-12-15,M-120\n2025-12-15,M-128\n2025-12-16,M-018\n2025-12-16,M-044\n2025-12-16,M-061\n2025-12-16,M-066\n2025-12-16,M-080\n2025-12-16,M-104\n2025-12-16,M-106\n2025-12-16,M-108\n2025-12-16,M-110\n2025-12-16,M-114\n2025-12-17,M-066\n2025-12-17,M-086\n2025-12-17,M-092\n2025-12-17,M-120\n2025-12-17,M-121\n2025-12-17,M-127\n2025-12-18,M-044\n2025-12-18,M-048\n2025-12-18,M-080\n2025-12-18,M-103\n2025-12-18,M-111\n2025-12-18,M-113\n2025-12-18,M-119\n2025-12-18,M-124\n2025-12-19,M-089\n2025-12-19,M-093\n2025-12-19,M-102\n2025-12-19,M-104\n2025-12-19,M-105\n2025-12-19,M-118\n2025-12-19,M-121\n2025-12-20,M-026\n2025-12-20,M-029\n2025-12-20,M-080\n2025-12-20,M-091\n2025-12-20,M-100\n2025-12-20,M-104\n2025-12-20,M-105\n2025-12-20,M-109\n2025-12-20,M-112\n2025-12-20,M-115\n2025-12-20,M-116\n2025-12-20,M-117\n2025-12-20,M-121\n2025-12-20,M-125\n2025-12-21,M-061\n2025-12-21,M-077\n2025-12-21,M-101\n2025-12-21,M-106\n2025-12-21,M-108\n2025-12-22,M-007\n2025-12-22,M-090\n2025-12-22,M-105\n2025-12-22,M-106\n2025-12-22,M-108\n2025-12-22,M-112\n2025-12-22,M-116\n2025-12-22,M-117\n2025-12-22,M-118\n2025-12-22,M-120\n2025-12-22,M-122\n2025-12-23,M-031\n2025-12-23,M-033\n2025-12-23,M-039\n2025-12-23,M-094\n2025-12-23,M-107\n2025-12-23,M-124\n2025-12-24,M-088\n2025-12-24,M-109\n2025-12-24,M-110\n2025-12-24,M-119\n2025-12-24,M-128\n2025-12-25,M-018\n2025-12-25,M-061\n2025-12-25,M-080\n2025-12-25,M-083\n2025-12-25,M-085\n2025-12-25,M-091\n2025-12-25,M-101\n2025-12-25,M-129\n2025-12-26,M-029\n2025-12-26,M-061\n2025-12-26,M-075\n2025-12-26,M-083\n2025-12-26,M-094\n2025-12-26,M-102\n2025-12-26,M-115\n2025-12-26,M-119\n2025-12-26,M-127\n2025-12-26,M-128\n2025-12-27,M-007\n2025-12-27,M-052\n2025-12-27,M-058\n2025-12-27,M-080\n2025-12-27,M-083\n2025-12-27,M-085\n2025-12-27,M-101\n2025-12-27,M-106\n2025-12-27,M-113\n2025-12-28,M-007\n2025-12-28,M-023\n2025-12-28,M-052\n2025-12-28,M-077\n2025-12-28,M-080\n2025-12-28,M-101\n2025-12-28,M-105\n2025-12-28,M-106\n2025-12-28,M-107\n2025-12-28,M-108\n2025-12-28,M-126\n2025-12-29,M-023\n2025-12-29,M-029\n2025-12-29,M-033\n2025-12-29,M-039\n2025-12-29,M-044\n2025-12-29,M-080\n2025-12-29,M-081\n2025-12-29,M-114\n2025-12-29,M-124\n2025-12-30,M-007\n2025-12-30,M-023\n2025-12-30,M-058\n2025-12-30,M-075\n2025-12-30,M-077\n2025-12-30,M-108\n2025-12-30,M-129\n2025-12-31,M-026\n2025-12-31,M-058\n2025-12-31,M-087\n2025-12-31,M-101\n2025-12-31,M-102\n2025-12-31,M-112\n2025-12-31,M-120\n2025-12-31,M-127\n2026-01-01,M-077\n2026-01-01,M-080\n2026-01-01,M-089\n2026-01-02,M-039\n2026-01-02,M-058\n2026-01-02,M-083\n2026-01-02,M-086\n2026-01-02,M-100\n2026-01-02,M-104\n2026-01-02,M-106\n2026-01-02,M-116\n2026-01-02,M-121\n2026-01-02,M-128\n2026-01-02,M-129\n2026-01-03,M-039\n2026-01-03,M-048\n2026-01-03,M-056\n2026-01-03,M-087\n2026-01-03,M-102\n2026-01-03,M-116\n2026-01-04,M-007\n2026-01-04,M-023\n2026-01-04,M-026\n2026-01-04,M-033\n2026-01-04,M-044\n2026-01-04,M-086\n2026-01-04,M-123\n2026-01-05,M-007\n2026-01-05,M-081\n2026-01-05,M-085\n2026-01-05,M-104\n2026-01-05,M-108\n2026-01-05,M-113\n2026-01-05,M-116\n2026-01-05,M-126\n2026-01-05,M-127\n2026-01-06,M-007\n2026-01-06,M-029\n2026-01-06,M-044\n2026-01-06,M-048\n2026-01-06,M-056\n2026-01-06,M-080\n2026-01-06,M-104\n2026-01-06,M-110\n2026-01-06,M-113\n2026-01-06,M-115\n2026-01-06,M-120\n2026-01-06,M-121\n2026-01-07,M-023\n2026-01-07,M-026\n2026-01-07,M-039\n2026-01-07,M-107\n2026-01-07,M-115\n2026-01-08,M-058\n2026-01-08,M-061\n2026-01-08,M-066\n2026-01-08,M-075\n2026-01-08,M-100\n2026-01-08,M-105\n2026-01-08,M-106\n2026-01-08,M-125\n2026-01-08,M-129\n2026-01-09,M-007\n2026-01-09,M-018\n2026-01-09,M-031\n2026-01-09,M-052\n2026-01-09,M-056\n2026-01-09,M-061\n2026-01-09,M-066\n2026-01-09,M-083\n2026-01-09,M-093\n2026-01-09,M-100\n2026-01-09,M-101\n2026-01-09,M-104\n2026-01-09,M-115\n2026-01-09,M-116\n2026-01-09,M-119\n2026-01-09,M-125\n2026-01-09,M-126\n2026-01-10,M-023\n2026-01-10,M-029\n2026-01-10,M-052\n2026-01-10,M-094\n2026-01-10,M-102\n2026-01-10,M-108\n2026-01-10,M-126\n2026-01-10,M-127\n2026-01-10,M-129\n2026-01-11,M-018\n2026-01-11,M-056\n2026-01-11,M-066\n2026-01-11,M-100\n2026-01-11,M-103\n2026-01-11,M-105\n2026-01-11,M-111\n2026-01-11,M-112\n2026-01-12,M-026\n2026-01-12,M-080\n2026-01-12,M-083\n2026-01-12,M-091\n2026-01-12,M-101\n2026-01-12,M-105\n2026-01-12,M-107\n2026-01-12,M-112\n2026-01-12,M-118\n2026-01-12,M-124\n2026-01-12,M-128\n2026-01-13,M-029\n2026-01-13,M-044\n2026-01-13,M-056\n2026-01-13,M-080\n2026-01-13,M-083\n2026-01-13,M-086\n2026-01-13,M-106\n2026-01-13,M-123\n2026-01-13,M-129\n2026-01-14,M-026\n2026-01-14,M-061\n2026-01-14,M-080\n2026-01-14,M-106\n2026-01-14,M-114\n2026-01-14,M-128\n2026-01-15,M-061\n2026-01-15,M-080\n2026-01-15,M-088\n2026-01-15,M-110\n2026-01-15,M-114\n2026-01-15,M-117\n2026-01-15,M-119\n2026-01-15,M-123\n2026-01-15,M-124\n2026-01-15,M-127\n2026-01-16,M-044\n2026-01-16,M-056\n2026-01-16,M-092\n2026-01-16,M-103\n2026-01-16,M-111\n2026-01-16,M-117\n2026-01-16,M-122\n2026-01-16,M-128\n2026-01-17,M-033\n2026-01-17,M-080\n2026-01-17,M-081\n2026-01-17,M-085\n2026-01-17,M-090\n2026-01-17,M-092\n2026-01-17,M-094\n2026-01-17,M-111\n2026-01-17,M-113\n2026-01-17,M-114\n2026-01-17,M-117\n2026-01-17,M-125\n2026-01-18,M-033\n2026-01-18,M-061\n2026-01-18,M-083\n2026-01-18,M-124\n2026-01-18,M-129\n2026-01-19,M-018\n2026-01-19,M-100\n2026-01-19,M-104\n2026-01-19,M-108\n2026-01-19,M-110\n2026-01-19,M-111\n2026-01-19,M-113\n2026-01-19,M-117\n2026-01-19,M-128\n2026-01-20,M-007\n2026-01-20,M-031\n2026-01-20,M-100\n2026-01-20,M-113\n2026-01-20,M-115\n2026-01-20,M-116\n2026-01-20,M-126\n2026-01-21,M-031\n2026-01-21,M-081\n2026-01-21,M-100\n2026-01-21,M-101\n2026-01-21,M-105\n2026-01-21,M-113\n2026-01-21,M-114\n2026-01-21,M-116\n2026-01-21,M-129\n2026-01-22,M-077\n2026-01-22,M-089\n2026-01-22,M-110\n2026-01-22,M-120\n2026-01-22,M-123\n2026-01-22,M-124\n2026-01-22,M-126\n2026-01-22,M-129\n2026-01-23,M-018\n2026-01-23,M-077\n2026-01-23,M-080\n2026-01-23,M-093\n2026-01-23,M-108\n2026-01-23,M-109\n2026-01-23,M-118\n2026-01-23,M-119\n2026-01-23,M-123\n2026-01-24,M-007\n2026-01-24,M-023\n2026-01-24,M-039\n2026-01-24,M-052\n2026-01-24,M-080\n2026-01-24,M-092\n2026-01-24,M-101\n2026-01-24,M-108\n2026-01-24,M-109\n2026-01-25,M-007\n2026-01-25,M-018\n2026-01-25,M-066\n2026-01-25,M-087\n2026-01-25,M-090\n2026-01-25,M-101\n2026-01-25,M-116\n2026-01-25,M-119\n2026-01-25,M-125\n2026-01-25,M-128\n2026-01-25,M-129\n2026-01-26,M-033\n2026-01-26,M-081\n2026-01-26,M-083\n2026-01-26,M-087\n2026-01-26,M-103\n2026-01-26,M-105\n2026-01-26,M-108\n2026-01-26,M-123\n2026-01-26,M-126\n2026-01-26,M-128\n2026-01-27,M-086\n2026-01-27,M-091\n2026-01-27,M-092\n2026-01-27,M-102\n2026-01-27,M-104\n2026-01-27,M-121\n2026-01-27,M-122\n2026-01-28,M-023\n2026-01-28,M-029\n2026-01-28,M-031\n2026-01-28,M-061\n2026-01-28,M-075\n2026-01-28,M-077\n2026-01-28,M-085\n2026-01-28,M-091\n2026-01-28,M-100\n2026-01-28,M-102\n2026-01-28,M-113\n2026-01-28,M-120\n2026-01-28,M-123\n2026-01-28,M-124\n2026-01-29,M-033\n2026-01-29,M-058\n2026-01-29,M-061\n2026-01-29,M-066\n2026-01-29,M-085\n2026-01-29,M-089\n2026-01-29,M-104\n2026-01-29,M-105\n2026-01-29,M-108\n2026-01-29,M-121\n2026-01-30,M-058\n2026-01-30,M-090\n2026-01-30,M-101\n2026-01-30,M-120\n2026-01-31,M-031\n2026-01-31,M-066\n2026-01-31,M-087\n2026-01-31,M-088\n2026-01-31,M-115\n2026-01-31,M-118\n2026-02-01,M-007\n2026-02-01,M-058\n2026-02-01,M-080\n2026-02-01,M-083\n2026-02-01,M-100\n2026-02-01,M-101\n2026-02-01,M-106\n2026-02-01,M-115\n2026-02-02,M-007\n2026-02-02,M-039\n2026-02-02,M-048\n2026-02-02,M-093\n2026-02-02,M-112\n2026-02-02,M-115\n2026-02-02,M-129\n2026-02-03,M-018\n2026-02-03,M-089\n2026-02-03,M-101\n2026-02-03,M-102\n2026-02-03,M-109\n2026-02-03,M-112\n2026-02-03,M-118\n2026-02-03,M-119\n2026-02-03,M-120\n2026-02-03,M-125\n2026-02-03,M-128\n2026-02-04,M-077\n2026-02-04,M-080\n2026-02-04,M-087\n2026-02-04,M-088\n2026-02-04,M-089\n2026-02-04,M-100\n2026-02-04,M-101\n2026-02-04,M-106\n2026-02-04,M-109\n2026-02-04,M-115\n2026-02-04,M-122\n2026-02-05,M-018\n2026-02-05,M-033\n2026-02-05,M-066\n2026-02-05,M-086\n2026-02-05,M-104\n2026-02-05,M-105\n2026-02-05,M-109\n2026-02-05,M-115\n2026-02-05,M-126\n2026-02-06,M-075\n2026-02-06,M-083\n2026-02-06,M-094\n2026-02-06,M-100\n2026-02-06,M-108\n2026-02-06,M-113\n2026-02-06,M-114\n2026-02-07,M-018\n2026-02-07,M-048\n2026-02-07,M-080\n2026-02-07,M-083\n2026-02-07,M-088\n2026-02-07,M-093\n2026-02-07,M-111\n2026-02-07,M-115\n2026-02-07,M-124\n2026-02-07,M-129\n2026-02-08,M-031\n2026-02-08,M-081\n2026-02-08,M-086\n2026-02-08,M-094\n2026-02-08,M-101\n2026-02-08,M-106\n2026-02-08,M-111\n2026-02-08,M-117\n2026-02-08,M-124\n2026-02-08,M-127\n2026-02-09,M-018\n2026-02-09,M-052\n2026-02-09,M-089\n2026-02-09,M-100\n2026-02-09,M-105\n2026-02-09,M-109\n2026-02-09,M-112\n2026-02-09,M-117\n2026-02-09,M-121\n2026-02-09,M-128\n2026-02-10,M-080\n2026-02-10,M-093\n2026-02-10,M-101\n2026-02-10,M-107\n2026-02-10,M-113\n2026-02-10,M-118\n2026-02-10,M-123\n2026-02-10,M-124\n2026-02-11,M-026\n2026-02-11,M-029\n2026-02-11,M-033\n2026-02-11,M-056\n2026-02-11,M-061\n2026-02-11,M-081\n2026-02-11,M-100\n2026-02-11,M-105\n2026-02-11,M-106\n2026-02-11,M-108\n2026-02-11,M-116\n2026-02-11,M-121\n2026-02-11,M-125\n2026-02-12,M-061\n2026-02-12,M-080\n2026-02-12,M-085\n2026-02-12,M-103\n2026-02-12,M-114\n2026-02-12,M-128\n2026-02-13,M-007\n2026-02-13,M-039\n2026-02-13,M-044\n2026-02-13,M-091\n2026-02-13,M-094\n2026-02-13,M-101\n2026-02-13,M-111\n2026-02-13,M-112\n2026-02-13,M-117\n2026-02-13,M-121\n2026-02-13,M-124\n2026-02-13,M-127\n2026-02-13,M-128\n2026-02-13,M-129\n2026-02-14,M-033\n2026-02-14,M-082\n2026-02-14,M-101\n2026-02-14,M-109\n2026-02-14,M-124\n2026-02-15,M-007\n2026-02-15,M-023\n2026-02-15,M-026\n2026-02-15,M-031\n2026-02-15,M-075\n2026-02-15,M-080\n2026-02-15,M-088\n2026-02-15,M-109\n2026-02-15,M-110\n2026-02-15,M-114\n2026-02-15,M-116\n2026-02-15,M-118\n2026-02-15,M-120\n2026-02-16,M-023\n2026-02-16,M-039\n2026-02-16,M-075\n2026-02-16,M-080\n2026-02-16,M-089\n2026-02-16,M-113\n2026-02-16,M-118\n2026-02-16,M-127\n2026-02-17,M-031\n2026-02-17,M-058\n2026-02-17,M-066\n2026-02-17,M-077\n2026-02-17,M-092\n2026-02-17,M-094\n2026-02-17,M-100\n2026-02-17,M-113\n2026-02-17,M-127\n2026-02-18,M-018\n2026-02-18,M-052\n2026-02-18,M-056\n2026-02-18,M-101\n2026-02-18,M-110\n2026-02-18,M-113\n2026-02-18,M-116\n2026-02-18,M-121\n2026-02-19,M-039\n2026-02-19,M-066\n2026-02-19,M-087\n2026-02-19,M-090\n2026-02-19,M-100\n2026-02-19,M-106\n2026-02-19,M-107\n2026-02-19,M-108\n2026-02-19,M-110\n2026-02-19,M-112\n2026-02-19,M-116\n2026-02-19,M-118\n2026-02-19,M-119\n2026-02-19,M-128\n2026-02-20,M-007\n2026-02-20,M-023\n2026-02-20,M-039\n2026-02-20,M-044\n2026-02-20,M-066\n2026-02-20,M-085\n2026-02-20,M-109\n2026-02-20,M-111\n2026-02-20,M-115\n2026-02-20,M-116\n2026-02-20,M-120\n2026-02-20,M-123\n2026-02-20,M-127\n2026-02-21,M-007\n2026-02-21,M-033\n2026-02-21,M-044\n2026-02-21,M-077\n2026-02-21,M-091\n2026-02-21,M-092\n2026-02-21,M-100\n2026-02-21,M-105\n2026-02-21,M-106\n2026-02-21,M-107\n2026-02-21,M-112\n2026-02-21,M-118\n2026-02-21,M-119\n2026-02-21,M-120\n2026-02-21,M-124\n2026-02-22,M-007\n2026-02-22,M-044\n2026-02-22,M-056\n2026-02-22,M-066\n2026-02-22,M-080\n2026-02-22,M-081\n2026-02-22,M-083\n2026-02-22,M-107\n2026-02-22,M-113\n2026-02-22,M-122\n2026-02-22,M-123\n2026-02-23,M-061\n2026-02-23,M-075\n2026-02-23,M-103\n2026-02-23,M-106\n2026-02-23,M-109\n2026-02-23,M-115\n2026-02-23,M-119\n2026-02-24,M-023\n2026-02-24,M-058\n2026-02-24,M-061\n2026-02-24,M-066\n2026-02-24,M-090\n2026-02-24,M-104\n2026-02-24,M-107\n2026-02-24,M-111\n2026-02-24,M-119\n2026-02-24,M-125\n2026-02-24,M-126\n2026-02-24,M-127\n2026-02-25,M-007\n2026-02-25,M-023\n2026-02-25,M-039\n2026-02-25,M-058\n2026-02-25,M-077\n2026-02-25,M-081\n2026-02-25,M-085\n2026-02-25,M-102\n2026-02-25,M-114\n2026-02-25,M-124\n2026-02-26,M-056\n2026-02-26,M-061\n2026-02-26,M-066\n2026-02-26,M-104\n2026-02-26,M-107\n2026-02-26,M-112\n2026-02-26,M-113\n2026-02-26,M-118\n2026-02-26,M-121\n2026-02-26,M-126\n2026-02-26,M-127\n2026-02-27,M-056\n2026-02-27,M-080\n2026-02-27,M-085\n2026-02-27,M-086\n2026-02-27,M-087\n2026-02-27,M-119\n2026-02-27,M-120\n2026-02-27,M-121\n2026-02-27,M-127\n2026-02-27,M-128\n2026-02-28,M-058\n2026-02-28,M-086\n2026-02-28,M-104\n2026-02-28,M-111\n2026-02-28,M-113\n2026-02-28,M-115\n2026-02-28,M-116\n2026-02-28,M-119\n2026-02-28,M-124\n2026-02-28,M-126\n2026-03-01,M-007\n2026-03-01,M-023\n2026-03-01,M-066\n2026-03-01,M-075\n2026-03-01,M-086\n2026-03-01,M-108\n2026-03-01,M-109\n2026-03-01,M-118\n2026-03-01,M-119\n2026-03-02,M-026\n2026-03-02,M-039\n2026-03-02,M-056\n2026-03-02,M-066\n2026-03-02,M-080\n2026-03-02,M-081\n2026-03-02,M-094\n2026-03-02,M-101\n2026-03-02,M-112\n2026-03-02,M-115\n2026-03-02,M-118\n2026-03-02,M-119\n2026-03-03,M-061\n2026-03-03,M-077\n2026-03-03,M-106\n2026-03-03,M-120\n2026-03-03,M-127\n2026-03-04,M-058\n2026-03-04,M-061\n2026-03-04,M-066\n2026-03-04,M-075\n2026-03-04,M-083\n2026-03-04,M-101\n2026-03-04,M-111\n2026-03-04,M-115\n2026-03-04,M-124\n2026-03-05,M-018\n2026-03-05,M-031\n2026-03-05,M-091\n2026-03-05,M-092\n2026-03-05,M-093\n2026-03-05,M-094\n2026-03-05,M-102\n2026-03-05,M-108\n2026-03-05,M-116\n2026-03-05,M-118\n2026-03-05,M-122\n2026-03-05,M-124\n2026-03-05,M-127\n2026-03-06,M-026\n2026-03-06,M-061\n2026-03-06,M-080\n2026-03-06,M-083\n2026-03-06,M-087\n2026-03-06,M-089\n2026-03-06,M-100\n2026-03-06,M-116\n2026-03-06,M-117\n2026-03-06,M-126\n2026-03-06,M-127\n2026-03-07,M-018\n2026-03-07,M-023\n2026-03-07,M-077\n2026-03-07,M-083\n2026-03-07,M-085\n2026-03-07,M-103\n2026-03-07,M-106\n2026-03-07,M-117\n2026-03-07,M-127\n2026-03-07,M-129\n2026-03-08,M-007\n2026-03-08,M-031\n2026-03-08,M-039\n2026-03-08,M-061\n2026-03-08,M-126\n2026-03-08,M-128\n2026-03-09,M-007\n2026-03-09,M-018\n2026-03-09,M-033\n2026-03-09,M-056\n2026-03-09,M-058\n2026-03-09,M-094\n2026-03-09,M-114\n2026-03-09,M-123\n2026-03-09,M-129\n2026-03-10,M-103\n2026-03-10,M-110\n2026-03-10,M-111\n2026-03-10,M-114\n2026-03-10,M-115\n2026-03-10,M-119\n2026-03-10,M-120\n2026-03-11,M-033\n2026-03-11,M-080\n2026-03-11,M-086\n2026-03-11,M-100\n2026-03-11,M-101\n2026-03-11,M-107\n2026-03-11,M-110\n2026-03-11,M-111\n2026-03-11,M-113\n2026-03-11,M-126\n2026-03-11,M-128\n2026-03-12,M-044\n2026-03-12,M-056\n2026-03-12,M-080\n2026-03-12,M-083\n2026-03-12,M-100\n2026-03-12,M-101\n2026-03-12,M-110\n2026-03-12,M-112\n2026-03-12,M-123\n2026-03-12,M-126\n2026-03-13,M-023\n2026-03-13,M-086\n2026-03-13,M-090\n2026-03-13,M-094\n2026-03-13,M-109\n2026-03-13,M-126\n2026-03-14,M-018\n2026-03-14,M-093\n2026-03-14,M-106\n2026-03-14,M-113\n2026-03-14,M-119\n2026-03-14,M-126\n2026-03-15,M-031\n2026-03-15,M-044\n2026-03-15,M-085\n2026-03-15,M-090\n2026-03-15,M-107\n2026-03-15,M-108\n2026-03-15,M-109\n2026-03-15,M-113\n2026-03-15,M-114\n2026-03-15,M-116\n2026-03-15,M-125\n2026-03-15,M-126\n2026-03-15,M-999\n2026-03-16,M-033\n2026-03-16,M-048\n2026-03-16,M-056\n2026-03-16,M-081\n2026-03-16,M-090\n2026-03-16,M-093\n2026-03-16,M-103\n2026-03-16,M-104\n2026-03-16,M-105\n2026-03-16,M-112\n2026-03-16,M-116\n2026-03-16,M-119\n2026-03-16,M-125\n2026-03-16,M-128\n2026-03-17,M-023\n2026-03-17,M-033\n2026-03-17,M-102\n2026-03-17,M-105\n2026-03-17,M-108\n2026-03-17,M-119\n2026-03-17,M-127\n2026-03-17,M-129\n2026-03-18,M-023\n2026-03-18,M-044\n2026-03-18,M-077\n2026-03-18,M-083\n2026-03-18,M-085\n2026-03-18,M-100\n2026-03-18,M-103\n2026-03-18,M-110\n2026-03-18,M-113\n2026-03-18,M-114\n2026-03-18,M-116\n2026-03-18,M-123\n2026-03-19,M-085\n2026-03-19,M-106\n2026-03-19,M-111\n2026-03-19,M-115\n2026-03-19,M-129\n2026-03-20,M-048\n2026-03-20,M-058\n2026-03-20,M-066\n2026-03-20,M-091\n2026-03-20,M-104\n2026-03-20,M-109\n2026-03-20,M-111\n2026-03-20,M-123\n2026-03-20,M-125\n2026-03-20,M-127\n2026-03-21,M-039\n2026-03-21,M-052\n2026-03-21,M-058\n2026-03-21,M-080\n2026-03-21,M-101\n2026-03-21,M-105\n2026-03-21,M-110\n2026-03-21,M-113\n2026-03-21,M-118\n2026-03-21,M-119\n2026-03-22,M-031\n2026-03-22,M-048\n2026-03-22,M-061\n2026-03-22,M-089\n2026-03-22,M-107\n2026-03-23,M-018\n2026-03-23,M-031\n2026-03-23,M-039\n2026-03-23,M-044\n2026-03-23,M-077\n2026-03-23,M-083\n2026-03-23,M-089\n2026-03-23,M-090\n2026-03-23,M-106\n2026-03-23,M-115\n2026-03-23,M-116\n2026-03-23,M-125\n2026-03-24,M-080\n2026-03-24,M-101\n2026-03-24,M-103\n2026-03-24,M-106\n2026-03-24,M-110\n2026-03-24,M-111\n2026-03-24,M-114\n2026-03-24,M-116\n2026-03-25,M-007\n2026-03-25,M-066\n2026-03-25,M-075\n2026-03-25,M-089\n2026-03-25,M-091\n2026-03-25,M-107\n2026-03-25,M-115\n2026-03-25,M-121\n2026-03-25,M-125\n2026-03-26,M-007\n2026-03-26,M-039\n2026-03-26,M-075\n2026-03-26,M-080\n2026-03-26,M-101\n2026-03-26,M-104\n2026-03-26,M-112\n2026-03-26,M-113\n2026-03-26,M-114\n2026-03-26,M-116\n2026-03-26,M-122\n2026-03-26,M-125\n2026-03-26,M-127\n2026-03-26,M-129\n2026-03-27,M-026\n2026-03-27,M-058\n2026-03-27,M-087\n2026-03-27,M-104\n2026-03-27,M-105\n2026-03-27,M-110\n2026-03-28,M-056\n2026-03-28,M-066\n2026-03-28,M-080\n2026-03-28,M-092\n2026-03-28,M-106\n2026-03-28,M-114\n2026-03-28,M-118\n2026-03-28,M-125\n2026-03-28,M-128\n2026-03-29,M-007\n2026-03-29,M-023\n2026-03-29,M-052\n2026-03-29,M-105\n2026-03-29,M-111\n2026-03-29,M-115\n2026-03-29,M-121\n2026-03-29,M-125\n2026-03-29,M-129\n2026-03-30,M-007\n2026-03-30,M-039\n2026-03-30,M-058\n2026-03-30,M-066\n2026-03-30,M-077\n2026-03-30,M-080\n2026-03-30,M-101\n2026-03-31,M-061\n2026-03-31,M-104\n2026-03-31,M-105\n2026-03-31,M-106\n2026-03-31,M-111\n2026-03-31,M-114\n2026-03-31,M-115\n2026-03-31,M-118\n2026-03-31,M-126\n2026-03-31,M-128\n2026-03-31,M-129\n2026-04-01,M-048\n2026-04-01,M-056\n2026-04-01,M-080\n2026-04-01,M-103\n2026-04-01,M-106\n2026-04-01,M-107\n2026-04-02,M-044\n2026-04-02,M-093\n2026-04-02,M-101\n2026-04-02,M-104\n2026-04-02,M-111\n2026-04-02,M-125\n2026-04-03,M-018\n2026-04-03,M-039\n2026-04-03,M-075\n2026-04-03,M-080\n2026-04-03,M-083\n2026-04-03,M-090\n2026-04-03,M-091\n2026-04-03,M-101\n2026-04-03,M-103\n2026-04-03,M-104\n2026-04-03,M-107\n2026-04-03,M-115\n2026-04-03,M-119\n2026-04-03,M-122\n2026-04-03,M-124\n2026-04-03,M-125\n2026-04-03,M-127\n2026-04-03,M-128\n2026-04-04,M-026\n2026-04-04,M-044\n2026-04-04,M-061\n2026-04-04,M-077\n2026-04-04,M-106\n2026-04-04,M-112\n2026-04-04,M-118\n2026-04-04,M-121\n2026-04-04,M-125\n2026-04-04,M-127\n2026-04-05,M-033\n2026-04-05,M-052\n2026-04-05,M-066\n2026-04-05,M-081\n2026-04-05,M-092\n2026-04-05,M-094\n2026-04-05,M-100\n2026-04-05,M-107\n2026-04-05,M-111\n2026-04-05,M-129\n2026-04-06,M-056\n2026-04-06,M-058\n2026-04-06,M-066\n2026-04-06,M-087\n2026-04-06,M-089\n2026-04-06,M-109\n2026-04-06,M-111\n2026-04-06,M-114\n2026-04-06,M-116\n2026-04-06,M-121\n2026-04-06,M-126\n2026-04-06,M-129\n2026-04-07,M-007\n2026-04-07,M-031\n2026-04-07,M-056\n2026-04-07,M-066\n2026-04-07,M-083\n2026-04-07,M-090\n2026-04-07,M-092\n2026-04-07,M-093\n2026-04-07,M-100\n2026-04-07,M-104\n2026-04-07,M-108\n2026-04-07,M-110\n2026-04-07,M-112\n2026-04-07,M-125\n2026-04-07,M-127\n2026-04-07,M-128\n2026-04-08,M-007\n2026-04-08,M-056\n2026-04-08,M-066\n2026-04-08,M-083\n2026-04-08,M-103\n2026-04-08,M-106\n2026-04-08,M-109\n2026-04-08,M-111\n2026-04-08,M-112\n2026-04-08,M-115\n2026-04-08,M-129\n2026-04-09,M-048\n2026-04-09,M-093\n2026-04-09,M-104\n2026-04-09,M-112\n2026-04-10,M-039\n2026-04-10,M-077\n2026-04-10,M-080\n2026-04-10,M-101\n2026-04-10,M-104\n2026-04-10,M-114\n2026-04-11,M-044\n2026-04-11,M-052\n2026-04-11,M-103\n2026-04-11,M-112\n2026-04-11,M-117\n2026-04-11,M-120\n2026-04-11,M-121\n2026-04-11,M-127\n2026-04-12,M-031\n2026-04-12,M-058\n2026-04-12,M-077\n2026-04-12,M-080\n2026-04-12,M-083\n2026-04-12,M-107\n2026-04-12,M-117\n2026-04-12,M-120\n2026-04-13,M-007\n2026-04-13,M-023\n2026-04-13,M-031\n2026-04-13,M-058\n2026-04-13,M-081\n2026-04-13,M-083\n2026-04-13,M-090\n2026-04-13,M-102\n2026-04-13,M-108\n2026-04-13,M-114\n2026-04-13,M-122\n2026-04-13,M-125\n2026-04-14,M-007\n2026-04-14,M-066\n2026-04-14,M-086\n2026-04-14,M-094\n2026-04-14,M-102\n2026-04-14,M-106\n2026-04-14,M-108\n2026-04-14,M-127\n2026-04-14,M-128\n2026-04-14,M-129\n2026-04-15,M-023\n2026-04-15,M-048\n2026-04-15,M-075\n2026-04-15,M-080\n2026-04-15,M-101\n2026-04-15,M-117\n2026-04-15,M-118\n2026-04-15,M-119\n2026-04-15,M-127\n2026-04-16,M-104\n2026-04-16,M-105\n2026-04-16,M-110\n2026-04-16,M-111\n2026-04-16,M-120\n2026-04-16,M-123\n2026-04-16,M-125\n2026-04-16,M-127\n2026-04-17,M-058\n2026-04-17,M-066\n2026-04-17,M-108\n2026-04-17,M-127\n2026-04-18,M-007\n2026-04-18,M-023\n2026-04-18,M-080\n2026-04-18,M-089\n2026-04-18,M-092\n2026-04-18,M-107\n2026-04-18,M-108\n2026-04-18,M-110\n2026-04-18,M-122\n2026-04-18,M-123\n2026-04-19,M-080\n2026-04-19,M-089\n2026-04-19,M-101\n2026-04-19,M-104\n2026-04-19,M-110\n2026-04-19,M-120\n2026-04-20,M-007\n2026-04-20,M-023\n2026-04-20,M-033\n2026-04-20,M-056\n2026-04-20,M-058\n2026-04-20,M-086\n2026-04-20,M-089\n2026-04-20,M-109\n2026-04-20,M-115\n2026-04-20,M-124\n2026-04-20,M-126\n2026-04-20,M-128\n2026-04-20,M-129\n2026-04-21,M-007\n2026-04-21,M-061\n2026-04-21,M-080\n2026-04-21,M-092\n2026-04-21,M-103\n2026-04-21,M-109\n2026-04-22,M-033\n2026-04-22,M-075\n2026-04-22,M-077\n2026-04-22,M-105\n2026-04-22,M-113\n2026-04-22,M-123\n2026-04-22,M-124\n2026-04-22,M-126\n2026-04-23,M-033\n2026-04-23,M-061\n2026-04-23,M-109\n2026-04-23,M-111\n2026-04-23,M-114\n2026-04-23,M-118\n2026-04-23,M-121\n2026-04-23,M-122\n2026-04-24,M-048\n2026-04-24,M-058\n2026-04-24,M-066\n2026-04-24,M-093\n2026-04-24,M-100\n2026-04-24,M-118\n2026-04-24,M-121\n2026-04-24,M-125\n2026-04-25,M-007\n2026-04-25,M-039\n2026-04-25,M-061\n2026-04-25,M-087\n2026-04-25,M-103\n2026-04-25,M-114\n2026-04-25,M-118\n2026-04-25,M-120\n2026-04-26,M-007\n2026-04-26,M-110\n2026-04-26,M-113\n2026-04-26,M-115\n2026-04-26,M-119\n2026-04-27,M-018\n2026-04-27,M-086\n2026-04-27,M-094\n2026-04-27,M-102\n2026-04-27,M-114\n2026-04-27,M-116\n2026-04-27,M-117\n2026-04-27,M-129\n2026-04-28,M-039\n2026-04-28,M-056\n2026-04-28,M-061\n2026-04-28,M-081\n2026-04-28,M-102\n2026-04-28,M-103\n2026-04-28,M-108\n2026-04-28,M-114\n2026-04-28,M-123\n2026-04-28,M-126\n2026-04-28,M-128\n2026-04-29,M-026\n2026-04-29,M-033\n2026-04-29,M-080\n2026-04-29,M-091\n2026-04-29,M-101\n2026-04-29,M-102\n2026-04-29,M-104\n2026-04-29,M-111\n2026-04-29,M-115\n2026-04-29,M-117\n2026-04-29,M-118\n2026-04-29,M-123\n2026-04-29,M-125\n2026-04-30,M-018\n2026-04-30,M-023\n2026-04-30,M-033\n2026-04-30,M-075\n2026-04-30,M-100\n2026-04-30,M-101\n2026-04-30,M-105\n2026-04-30,M-107\n2026-04-30,M-110\n2026-04-30,M-129\n2026-04-31,M-018\n2026-05-01,M-007\n2026-05-01,M-033\n2026-05-01,M-044\n2026-05-01,M-058\n2026-05-01,M-083\n2026-05-01,M-105\n2026-05-01,M-108\n2026-05-01,M-109\n2026-05-01,M-114\n2026-05-01,M-124\n2026-05-01,M-127\n2026-05-02,M-029\n2026-05-02,M-048\n2026-05-02,M-066\n2026-05-02,M-075\n2026-05-02,M-077\n2026-05-02,M-081\n2026-05-02,M-103\n2026-05-02,M-114\n2026-05-02,M-125\n2026-05-02,M-127\n2026-05-03,M-007\n2026-05-03,M-018\n2026-05-03,M-029\n2026-05-03,M-105\n2026-05-03,M-106\n2026-05-03,M-115\n2026-05-03,M-125\n2026-05-03,M-128\n2026-05-04,M-031\n2026-05-04,M-039\n2026-05-04,M-044\n2026-05-04,M-083\n2026-05-04,M-091\n2026-05-04,M-102\n2026-05-04,M-113\n2026-05-05,M-023\n2026-05-05,M-058\n2026-05-05,M-066\n2026-05-05,M-080\n2026-05-05,M-087\n2026-05-05,M-103\n2026-05-05,M-108\n2026-05-05,M-114\n2026-05-05,M-121\n2026-05-05,M-123\n2026-05-05,M-129\n2026-05-06,M-023\n2026-05-06,M-056\n2026-05-06,M-083\n2026-05-06,M-087\n2026-05-06,M-106\n2026-05-06,M-111\n2026-05-06,M-112\n2026-05-06,M-118\n2026-05-06,M-124\n2026-05-06,M-126\n2026-05-06,M-127\n2026-05-07,M-039\n2026-05-07,M-052\n2026-05-07,M-080\n2026-05-07,M-086\n2026-05-07,M-091\n2026-05-07,M-102\n2026-05-07,M-108\n2026-05-08,M-048\n2026-05-08,M-116\n2026-05-08,M-124\n2026-05-08,M-129\n2026-05-09,M-023\n2026-05-09,M-039\n2026-05-09,M-104\n2026-05-09,M-108\n2026-05-09,M-113\n2026-05-09,M-114\n2026-05-09,M-118\n2026-05-09,M-119\n2026-05-09,M-122\n2026-05-10,M-007\n2026-05-10,M-039\n2026-05-10,M-080\n2026-05-10,M-089\n2026-05-10,M-100\n2026-05-10,M-104\n2026-05-10,M-112\n2026-05-10,M-114\n2026-05-10,M-120\n2026-05-10,M-121\n2026-05-11,M-018\n2026-05-11,M-033\n2026-05-11,M-052\n2026-05-11,M-093\n2026-05-11,M-107\n2026-05-11,M-125\n2026-05-11,M-128\n2026-05-12,M-007\n2026-05-12,M-039\n2026-05-12,M-066\n2026-05-12,M-077\n2026-05-12,M-101\n2026-05-12,M-103\n2026-05-12,M-104\n2026-05-12,M-106\n2026-05-12,M-113\n2026-05-12,M-115\n2026-05-12,M-126\n2026-05-13,M-007\n2026-05-13,M-018\n2026-05-13,M-066\n2026-05-13,M-077\n2026-05-13,M-092\n2026-05-13,M-102\n2026-05-13,M-108\n2026-05-13,M-113\n2026-05-13,M-115\n2026-05-13,M-122\n2026-05-14,M-023\n2026-05-14,M-039\n2026-05-14,M-056\n2026-05-14,M-061\n2026-05-14,M-080\n2026-05-14,M-089\n2026-05-14,M-105\n2026-05-14,M-115\n2026-05-14,M-128\n2026-05-14,M-129\n2026-05-15,M-033\n2026-05-15,M-058\n2026-05-15,M-080\n2026-05-15,M-102\n2026-05-15,M-108\n2026-05-15,M-112\n2026-05-16,M-044\n2026-05-16,M-075\n2026-05-16,M-077\n2026-05-16,M-080\n2026-05-16,M-104\n2026-05-16,M-105\n2026-05-16,M-114\n2026-05-16,M-119\n2026-05-17,M-007\n2026-05-17,M-056\n2026-05-17,M-058\n2026-05-17,M-081\n2026-05-17,M-086\n2026-05-17,M-087\n2026-05-17,M-091\n2026-05-17,M-093\n2026-05-17,M-094\n2026-05-17,M-117\n2026-05-17,M-121\n2026-05-18,M-026\n2026-05-18,M-091\n2026-05-18,M-092\n2026-05-18,M-102\n2026-05-18,M-103\n2026-05-18,M-109\n2026-05-18,M-112\n2026-05-18,M-113\n2026-05-18,M-122\n2026-05-19,M-026\n2026-05-19,M-108\n2026-05-19,M-109\n2026-05-19,M-110\n2026-05-19,M-114\n2026-05-19,M-116\n2026-05-20,M-061\n2026-05-20,M-080\n2026-05-20,M-086\n2026-05-20,M-109\n2026-05-20,M-125\n2026-05-20,M-128\n2026-05-21,M-007\n2026-05-21,M-018\n2026-05-21,M-023\n2026-05-21,M-029\n2026-05-21,M-061\n2026-05-21,M-066\n2026-05-21,M-106\n2026-05-21,M-115\n2026-05-21,M-117\n2026-05-22,M-031\n2026-05-22,M-061\n2026-05-22,M-094\n2026-05-22,M-105\n2026-05-22,M-111\n2026-05-22,M-128\n2026-05-22,M-129\n2026-05-23,M-007\n2026-05-23,M-033\n2026-05-23,M-056\n2026-05-23,M-093\n2026-05-23,M-100\n2026-05-23,M-119\n2026-05-23,M-123\n2026-05-23,M-128\n2026-05-24,M-029\n2026-05-24,M-033\n2026-05-24,M-102\n2026-05-24,M-104\n2026-05-24,M-105\n2026-05-24,M-113\n2026-05-24,M-121\n2026-05-25,M-033\n2026-05-25,M-044\n2026-05-25,M-100\n2026-05-25,M-109\n2026-05-25,M-119\n2026-05-25,M-126\n2026-05-25,M-127\n2026-05-25,M-129\n2026-05-26,M-007\n2026-05-26,M-083\n2026-05-26,M-092\n2026-05-26,M-093\n2026-05-26,M-106\n2026-05-26,M-107\n2026-05-26,M-115\n2026-05-26,M-119\n2026-05-26,M-129\n2026-05-27,M-102\n2026-05-27,M-111\n2026-05-27,M-113\n2026-05-27,M-120\n2026-05-27,M-126\n2026-05-28,M-018\n2026-05-28,M-058\n2026-05-28,M-080\n2026-05-28,M-087\n2026-05-28,M-105\n2026-05-28,M-112\n2026-05-28,M-113\n2026-05-28,M-116\n2026-05-28,M-126\n2026-05-28,M-128\n2026-05-28,M-129\n2026-05-29,M-066\n2026-05-29,M-080\n2026-05-29,M-100\n2026-05-29,M-105\n2026-05-29,M-109\n2026-05-29,M-112\n2026-05-29,M-127\n2026-05-30,M-023\n2026-05-30,M-048\n2026-05-30,M-056\n2026-05-30,M-077\n2026-05-30,M-100\n2026-05-30,M-101\n2026-05-30,M-104\n2026-05-30,M-106\n2026-05-30,M-109\n2026-05-30,M-115\n2026-05-30,M-118\n2026-05-31,M-031\n2026-05-31,M-061\n2026-05-31,M-102\n2026-05-31,M-104\n2026-05-31,M-106\n2026-05-31,M-110\n2026-05-31,M-112\n2026-05-31,M-124\n2026-05-31,M-128\n2026-06-01,M-007\n2026-06-01,M-066\n2026-06-01,M-083\n2026-06-01,M-093\n2026-06-01,M-102\n2026-06-01,M-103\n2026-06-01,M-104\n2026-06-01,M-108\n2026-06-01,M-111\n2026-06-01,M-120\n2026-06-02,M-007\n2026-06-02,M-023\n2026-06-02,M-100\n2026-06-02,M-106\n2026-06-02,M-121\n2026-06-02,M-122\n2026-06-02,M-123\n2026-06-02,M-124\n2026-06-03,M-056\n2026-06-03,M-058\n2026-06-03,M-100\n2026-06-03,M-104\n2026-06-03,M-111\n2026-06-03,M-112\n2026-06-03,M-113\n2026-06-03,M-116\n2026-06-03,M-117\n2026-06-03,M-123\n2026-06-03,M-126\n2026-06-03,M-129\n2026-06-04,M-007\n2026-06-04,M-077\n2026-06-04,M-081\n2026-06-04,M-087\n2026-06-04,M-094\n2026-06-04,M-100\n2026-06-04,M-107\n2026-06-04,M-108\n2026-06-04,M-120\n2026-06-04,M-123\n2026-06-04,M-126\n2026-06-05,M-089\n2026-06-05,M-107\n2026-06-05,M-115\n2026-06-05,M-118\n2026-06-05,M-123\n2026-06-06,M-018\n2026-06-06,M-056\n2026-06-06,M-075\n2026-06-06,M-077\n2026-06-06,M-091\n2026-06-06,M-118\n2026-06-06,M-120\n2026-06-06,M-122\n2026-06-06,M-123\n2026-06-06,M-128\n2026-06-06,M-129\n2026-06-07,M-033\n2026-06-07,M-044\n2026-06-07,M-066\n2026-06-07,M-075\n2026-06-07,M-105\n2026-06-07,M-106\n2026-06-07,M-110\n2026-06-07,M-114\n2026-06-07,M-119\n2026-06-08,M-023\n2026-06-08,M-029\n2026-06-08,M-031\n2026-06-08,M-066\n2026-06-08,M-080\n2026-06-08,M-100\n2026-06-08,M-106\n2026-06-08,M-112\n2026-06-08,M-116\n2026-06-08,M-117\n2026-06-08,M-127\n2026-06-08,M-129\n2026-06-09,M-080\n2026-06-09,M-101\n2026-06-09,M-105\n2026-06-09,M-108\n2026-06-09,M-113\n2026-06-09,M-115\n2026-06-09,M-117\n2026-06-09,M-128\n2026-06-10,M-048\n2026-06-10,M-058\n2026-06-10,M-061\n2026-06-10,M-117\n2026-06-10,M-123\n2026-06-10,M-129\n2026-06-11,M-007\n2026-06-11,M-033\n2026-06-11,M-066\n2026-06-11,M-093\n2026-06-11,M-109\n2026-06-11,M-110\n2026-06-11,M-113\n2026-06-11,M-116\n2026-06-11,M-117\n2026-06-11,M-124\n2026-06-11,M-129\n2026-06-12,M-007\n2026-06-12,M-026\n2026-06-12,M-031\n2026-06-12,M-066\n2026-06-12,M-080\n2026-06-12,M-091\n2026-06-12,M-104\n2026-06-12,M-105\n2026-06-12,M-108\n2026-06-12,M-122\n2026-06-12,M-123\n2026-06-12,M-124\n2026-06-12,M-127\n2026-06-13,M-052\n2026-06-13,M-061\n2026-06-13,M-075\n2026-06-13,M-113\n2026-06-13,M-115\n2026-06-13,M-122\n2026-06-13,M-126\n2026-06-14,M-033\n2026-06-14,M-052\n2026-06-14,M-109\n2026-06-14,M-112\n2026-06-14,M-116\n2026-06-14,M-118\n2026-06-14,M-128\n2026-06-15,M-007\n2026-06-15,M-033\n2026-06-15,M-061\n2026-06-15,M-080\n2026-06-15,M-103\n2026-06-15,M-104\n2026-06-15,M-108\n2026-06-15,M-111\n2026-06-15,M-115\n2026-06-15,M-119\n2026-06-15,M-120\n2026-06-15,M-121\n2026-06-15,M-125\n2026-06-16,M-031\n2026-06-16,M-066\n2026-06-16,M-080\n2026-06-16,M-087\n2026-06-16,M-094\n2026-06-16,M-103\n2026-06-16,M-105\n2026-06-16,M-109\n2026-06-16,M-112\n2026-06-16,M-124\n2026-06-17,M-058\n2026-06-17,M-080\n2026-06-17,M-102\n2026-06-17,M-109\n2026-06-17,M-112\n2026-06-17,M-126\n2026-06-18,M-029\n2026-06-18,M-056\n2026-06-18,M-106\n2026-06-18,M-120\n2026-06-18,M-125\n2026-06-18,M-126\n2026-06-18,M-129\n2026-06-19,M-014\n2026-06-19,M-031\n2026-06-19,M-080\n2026-06-19,M-083\n2026-06-19,M-101\n2026-06-19,M-106\n2026-06-19,M-110\n2026-06-19,M-114\n2026-06-19,M-126\n2026-06-20,M-014\n2026-06-20,M-018\n2026-06-20,M-061\n2026-06-20,M-104\n2026-06-20,M-106\n2026-06-20,M-127\n2026-06-20,M-129\n2026-06-21,M-026\n2026-06-21,M-048\n2026-06-21,M-105\n2026-06-21,M-109\n2026-06-21,M-116\n2026-06-21,M-128\n2026-06-22,M-023\n2026-06-22,M-029\n2026-06-22,M-033\n2026-06-22,M-052\n2026-06-22,M-080\n2026-06-22,M-083\n2026-06-22,M-091\n2026-06-22,M-100\n2026-06-22,M-105\n2026-06-22,M-109\n2026-06-22,M-127\n2026-06-23,M-014\n2026-06-23,M-031\n2026-06-23,M-061\n2026-06-23,M-077\n2026-06-23,M-113\n2026-06-23,M-124\n2026-06-24,M-007\n2026-06-24,M-014\n2026-06-24,M-052\n2026-06-24,M-058\n2026-06-24,M-080\n2026-06-24,M-089\n2026-06-24,M-094\n2026-06-24,M-107\n2026-06-24,M-114\n2026-06-24,M-117\n2026-06-24,M-123\n2026-06-24,M-128\n2026-06-25,M-014\n2026-06-25,M-018\n2026-06-25,M-023\n2026-06-25,M-044\n2026-06-25,M-093\n2026-06-25,M-100\n2026-06-25,M-109\n2026-06-25,M-114\n2026-06-25,M-129\n2026-06-26,M-026\n2026-06-26,M-044\n2026-06-26,M-080\n2026-06-26,M-087\n2026-06-26,M-106\n2026-06-26,M-108\n2026-06-26,M-120\n2026-06-27,M-007\n2026-06-27,M-014\n2026-06-27,M-087\n2026-06-27,M-102\n2026-06-27,M-107\n2026-06-27,M-115\n2026-06-27,M-122\n2026-06-27,M-125\n2026-06-28,M-029\n2026-06-28,M-083\n2026-06-28,M-100\n2026-06-28,M-112\n2026-06-29,M-014\n2026-06-29,M-056\n2026-06-29,M-081\n2026-06-29,M-100\n2026-06-29,M-113\n2026-06-29,M-114\n2026-06-29,M-117\n2026-06-29,M-126\n2026-06-29,M-127\n2026-06-29,M-128\n2026-06-30,M-023\n2026-06-30,M-061\n2026-06-30,M-083\n2026-06-30,M-093\n2026-06-30,M-103\n2026-06-30,M-105\n2026-06-30,M-109\n2026-06-30,M-110\n2026-06-30,M-112\n2026-06-30,M-114\n2026-06-30,M-116\n2026-06-30,M-118\n2026-06-30,M-124\n2026-06-30,M-125\n2026-07-01,M-018\n2026-07-01,M-026\n2026-07-01,M-066\n2026-07-01,M-093\n2026-07-01,M-103\n2026-07-01,M-104\n2026-07-01,M-105\n2026-07-01,M-106\n2026-07-01,M-108\n2026-07-01,M-113\n2026-07-01,M-118\n2026-07-01,M-120\n2026-07-01,M-127\n2026-07-02,M-018\n2026-07-02,M-091\n2026-07-02,M-101\n2026-07-02,M-103\n2026-07-02,M-120\n2026-07-03,M-007\n2026-07-03,M-026\n2026-07-03,M-061\n2026-07-03,M-091\n2026-07-03,M-105\n2026-07-03,M-107\n2026-07-03,M-114\n2026-07-03,M-119\n2026-07-03,M-127\n2026-07-04,M-029\n2026-07-04,M-033\n2026-07-04,M-061\n2026-07-04,M-080\n2026-07-04,M-082\n2026-07-04,M-100\n2026-07-04,M-110\n2026-07-04,M-111\n2026-07-04,M-115\n2026-07-04,M-127\n2026-07-05,M-007\n2026-07-05,M-018\n2026-07-05,M-048\n2026-07-05,M-056\n2026-07-05,M-066\n2026-07-05,M-080\n2026-07-05,M-087\n2026-07-05,M-091\n2026-07-05,M-100\n2026-07-05,M-114\n2026-07-05,M-127\n2026-07-05,M-129\n2026-07-06,M-007\n2026-07-06,M-044\n2026-07-06,M-056\n2026-07-06,M-080\n2026-07-06,M-083\n2026-07-06,M-100\n2026-07-06,M-102\n2026-07-06,M-103\n2026-07-06,M-105\n2026-07-06,M-114\n2026-07-06,M-124\n2026-07-06,M-125\n2026-07-07,M-023\n2026-07-07,M-066\n2026-07-07,M-080\n2026-07-07,M-081\n2026-07-07,M-104\n2026-07-07,M-114\n2026-07-07,M-124\n2026-07-07,M-126\n2026-07-07,\n2026-07-08,M-044\n2026-07-08,M-066\n2026-07-08,M-075\n2026-07-08,M-108\n2026-07-08,M-113\n2026-07-08,M-116\n2026-07-08,M-123\n2026-07-09,M-033\n2026-07-09,M-044\n2026-07-09,M-058\n2026-07-09,M-080\n2026-07-09,M-087\n2026-07-09,M-103\n2026-07-09,M-104\n2026-07-09,M-107\n2026-07-09,M-109\n2026-07-09,M-110\n2026-07-09,M-113\n2026-07-09,M-116\n2026-07-10,M-048\n2026-07-10,M-061\n2026-07-10,M-087\n2026-07-10,M-102\n2026-07-10,M-106\n2026-07-10,M-108\n2026-07-10,M-121\n2026-07-10,M-125\n2026-07-11,M-023\n2026-07-11,M-080\n2026-07-11,M-101\n2026-07-11,M-102\n2026-07-11,M-106\n2026-07-11,M-115\n2026-07-11,M-118\n2026-07-11,M-128\n2026-07-12,M-056\n2026-07-12,M-083\n2026-07-12,M-102\n2026-07-12,M-103\n2026-07-12,M-105\n2026-07-12,M-112\n2026-07-12,M-121\n2026-07-12,M-125\n2026-07-13,M-014\n2026-07-13,M-023\n2026-07-13,M-033\n2026-07-13,M-061\n2026-07-13,M-077\n2026-07-13,M-083\n2026-07-13,M-110\n2026-07-13,M-114\n2026-07-13,M-118\n2026-07-13,M-123\n2026-07-13,M-128\n2026-07-13,M-129\n2026-07-14,M-039\n2026-07-14,M-056\n2026-07-14,M-103\n2026-07-14,M-116\n2026-07-14,M-117\n2026-07-14,M-118\n2026-07-14,M-122\n2026-07-15,M-026\n2026-07-15,M-029\n2026-07-15,M-089\n2026-07-15,M-094\n2026-07-15,M-100\n2026-07-15,M-115\n2026-07-15,M-121\n2026-07-15,M-124\n2026-07-15,M-129\n2026-07-16,M-007\n2026-07-16,M-018\n2026-07-16,M-031\n2026-07-16,M-080\n2026-07-16,M-108\n2026-07-16,M-117\n2026-07-17,M-014\n2026-07-17,M-033\n2026-07-17,M-080\n2026-07-17,M-121\n2026-07-17,M-122\n2026-07-17,M-126\n2026-07-18,M-029\n2026-07-18,M-033\n2026-07-18,M-048\n2026-07-18,M-075\n2026-07-18,M-103\n2026-07-18,M-111\n2026-07-18,M-122\n2026-07-19,M-077\n2026-07-19,M-100\n2026-07-19,M-101\n2026-07-20,M-048\n2026-07-20,M-056\n2026-07-20,M-100\n2026-07-20,M-102\n2026-07-20,M-104\n2026-07-20,M-107\n2026-07-20,M-116\n2026-07-20,M-117\n2026-07-20,M-122\n2026-07-20,M-123\n2026-07-21,M-007\n2026-07-21,M-014\n2026-07-21,M-018\n2026-07-21,M-039\n2026-07-21,M-044\n2026-07-21,M-077\n2026-07-21,M-081\n2026-07-21,M-083\n2026-07-21,M-102\n2026-07-21,M-112\n2026-07-21,M-119\n2026-07-21,M-121\n2026-07-21,M-122\n2026-07-21,M-125\n2026-07-22,M-066\n2026-07-22,M-094\n2026-07-22,M-105\n2026-07-22,M-106\n2026-07-22,M-110\n2026-07-22,M-118\n2026-07-23,M-056\n2026-07-23,M-058\n2026-07-23,M-075\n2026-07-23,M-077\n2026-07-23,M-083\n2026-07-23,M-102\n2026-07-23,M-104\n2026-07-23,M-115\n2026-07-23,M-124\n2026-07-23,M-129\n2026-07-24,M-052\n2026-07-24,M-108\n2026-07-24,M-110\n2026-07-24,M-128\n2026-07-25,M-007\n2026-07-25,M-031\n2026-07-25,M-094\n2026-07-25,M-104\n2026-07-25,M-105\n2026-07-25,M-115\n2026-07-25,M-118\n2026-07-25,M-121\n2026-07-25,M-127\n2026-07-25,M-129\n2026-07-26,M-007\n2026-07-26,M-093\n2026-07-26,M-111\n2026-07-26,M-114\n2026-07-26,M-127\n2026-07-27,M-023\n2026-07-27,M-033\n2026-07-27,M-066\n2026-07-27,M-106\n2026-07-27,M-109\n2026-07-27,M-125\n2026-07-27,M-127\n2026-07-28,M-014\n2026-07-28,M-031\n2026-07-28,M-044\n2026-07-28,M-061\n2026-07-28,M-080\n2026-07-28,M-087\n2026-07-28,M-102\n2026-07-28,M-106\n2026-07-28,M-107\n2026-07-28,M-110\n2026-07-28,M-117\n2026-07-28,M-122\n2026-07-28,M-129\n2026-07-29,M-014\n2026-07-29,M-052\n2026-07-29,M-061\n2026-07-29,M-100\n2026-07-29,M-113\n2026-07-29,M-116\n2026-07-29,M-119\n2026-07-29,M-124\n2026-07-29,M-129\n2026-07-30,M-077\n2026-07-30,M-080\n2026-07-30,M-103\n2026-07-30,M-110\n2026-07-30,M-113\n2026-07-30,M-121\n2026-07-30,M-126\n2026-07-30,M-128\n2026-07-31,M-007\n2026-07-31,M-031\n2026-07-31,M-083\n2026-07-31,M-089\n2026-07-31,M-094\n2026-07-31,M-112\n2026-07-31,M-116\n2026-07-31,M-124\n2026-07-31,M-127\n2026-08-01,M-083\n2026-08-01,M-100\n2026-08-01,M-102\n2026-08-01,M-103\n2026-08-01,M-104\n2026-08-01,M-116\n2026-08-01,M-117\n2026-08-01,M-123\n2026-08-02,M-031\n2026-08-02,M-033\n2026-08-02,M-080\n2026-08-02,M-087\n2026-08-02,M-109\n2026-08-02,M-115\n2026-08-02,M-116\n2026-08-02,M-128\n2026-08-03,M-031\n2026-08-03,M-056\n2026-08-03,M-080\n2026-08-03,M-087\n2026-08-03,M-108\n2026-08-03,M-111\n2026-08-03,M-117\n2026-08-03,M-118\n2026-08-03,M-119\n2026-08-03,M-122\n2026-08-03,M-124\n2026-08-03,M-125\n2026-08-04,M-083\n2026-08-04,M-089\n2026-08-04,M-103\n2026-08-05,M-018\n2026-08-05,M-033\n2026-08-05,M-044\n2026-08-05,M-101\n2026-08-05,M-103\n2026-08-05,M-105\n2026-08-05,M-119\n2026-08-06,M-007\n2026-08-06,M-052\n2026-08-06,M-081\n2026-08-06,M-087\n2026-08-06,M-089\n2026-08-06,M-094\n2026-08-06,M-101\n2026-08-06,M-102\n2026-08-06,M-107\n2026-08-06,M-110\n2026-08-06,M-113\n2026-08-06,M-116\n2026-08-06,M-119\n2026-08-06,M-127\n2026-08-06,M-128\n2026-08-07,M-007\n2026-08-07,M-023\n2026-08-07,M-026\n2026-08-07,M-061\n2026-08-07,M-081\n2026-08-07,M-087\n2026-08-07,M-102\n2026-08-07,M-104\n2026-08-07,M-110\n2026-08-07,M-117\n2026-08-08,M-007\n2026-08-08,M-023\n2026-08-08,M-066\n2026-08-08,M-105\n2026-08-08,M-115\n2026-08-08,M-116\n2026-08-08,M-119\n2026-08-08,M-125\n2026-08-09,M-106\n2026-08-09,M-108\n2026-08-09,M-121\n2026-08-09,M-129\n2026-08-10,M-014\n2026-08-10,M-044\n2026-08-10,M-056\n2026-08-10,M-066\n2026-08-10,M-112\n2026-08-10,M-113\n2026-08-10,M-115\n2026-08-10,M-116\n2026-08-10,M-117\n2026-08-10,M-124\n2026-08-10,M-127\n2026-08-11,M-007\n2026-08-11,M-077\n2026-08-11,M-080\n2026-08-11,M-094\n2026-08-11,M-109\n2026-08-11,M-114\n2026-08-11,M-118\n2026-08-11,M-122\n2026-08-11,M-126\n2026-08-12,M-058\n2026-08-12,M-077\n2026-08-12,M-103\n2026-08-12,M-104\n2026-08-12,M-108\n2026-08-12,M-112\n2026-08-12,M-122\n2026-08-12,M-129\n2026-08-13,M-052\n2026-08-13,M-093\n2026-08-13,M-102\n2026-08-13,M-108\n2026-08-13,M-112\n2026-08-13,M-120\n2026-08-13,M-122\n2026-08-13,M-123\n2026-08-14,M-007\n2026-08-14,M-061\n2026-08-14,M-075\n2026-08-14,M-083\n2026-08-14,M-101\n2026-08-14,M-112\n2026-08-14,M-114\n2026-08-14,M-121\n2026-08-14,M-128\n2026-08-15,M-029\n2026-08-15,M-104\n2026-08-15,M-107\n2026-08-15,M-115\n2026-08-15,M-118\n2026-08-15,M-120\n2026-08-16,M-007\n2026-08-16,M-023\n2026-08-16,M-075\n2026-08-16,M-089\n2026-08-16,M-100\n2026-08-16,M-103\n2026-08-16,M-118\n2026-08-16,M-120\n2026-08-16,M-121\n2026-08-16,M-122\n2026-08-16,M-127\n2026-08-17,M-080\n2026-08-17,M-083\n2026-08-17,M-111\n2026-08-17,M-115\n2026-08-17,M-117\n2026-08-17,M-123\n2026-08-18,M-014\n2026-08-18,M-018\n2026-08-18,M-023\n2026-08-18,M-029\n2026-08-18,M-080\n2026-08-18,M-093\n2026-08-18,M-105\n2026-08-18,M-106\n2026-08-18,M-107\n2026-08-18,M-109\n2026-08-19,M-007\n2026-08-19,M-014\n2026-08-19,M-100\n2026-08-19,M-104\n2026-08-19,M-110\n2026-08-19,M-111\n2026-08-19,M-113\n2026-08-19,M-122\n2026-08-20,M-056\n2026-08-20,M-080\n2026-08-20,M-081\n2026-08-20,M-108\n2026-08-20,M-109\n2026-08-20,M-110\n2026-08-20,M-117\n2026-08-20,M-127\n2026-08-21,M-014\n2026-08-21,M-080\n2026-08-21,M-083\n2026-08-21,M-107\n2026-08-22,M-033\n2026-08-22,M-070\n2026-08-22,M-080\n2026-08-22,M-100\n2026-08-22,M-102\n2026-08-22,M-104\n2026-08-22,M-112\n2026-08-22,M-120\n2026-08-22,M-121\n2026-08-23,M-023\n2026-08-23,M-029\n2026-08-23,M-031\n2026-08-23,M-052\n2026-08-23,M-061\n2026-08-23,M-066\n2026-08-23,M-075\n2026-08-23,M-100\n2026-08-23,M-101\n2026-08-23,M-107\n2026-08-23,M-110\n2026-08-23,M-117\n2026-08-24,M-014\n2026-08-24,M-018\n2026-08-24,M-033\n2026-08-24,M-044\n2026-08-24,M-061\n2026-08-24,M-066\n2026-08-24,M-070\n2026-08-24,M-080\n2026-08-24,M-111\n2026-08-24,M-116\n2026-08-24,M-126\n2026-08-25,M-014\n2026-08-25,M-061\n2026-08-25,M-070\n2026-08-25,M-113\n2026-08-25,M-127\n2026-08-26,M-007\n2026-08-26,M-023\n2026-08-26,M-031\n2026-08-26,M-070\n2026-08-26,M-106\n2026-08-26,M-113\n2026-08-26,M-123\n2026-08-27,M-007\n2026-08-27,M-070\n2026-08-27,M-093\n2026-08-27,M-113\n2026-08-27,M-114\n2026-08-27,M-115\n2026-08-27,M-120\n2026-08-27,M-122\n2026-08-27,M-128\n2026-08-28,M-033\n2026-08-28,M-052\n2026-08-28,M-061\n2026-08-28,M-066\n2026-08-28,M-070\n2026-08-28,M-100\n2026-08-28,M-105\n2026-08-28,M-114\n2026-08-28,M-122\n2026-08-28,M-123\n2026-08-29,M-014\n2026-08-29,M-026\n2026-08-29,M-031\n2026-08-29,M-056\n2026-08-29,M-061\n2026-08-29,M-070\n2026-08-29,M-080\n2026-08-29,M-100\n2026-08-29,M-105\n2026-08-29,M-117\n2026-08-29,M-120\n2026-08-29,M-127\n2026-08-30,M-056\n2026-08-30,M-066\n2026-08-30,M-077\n2026-08-30,M-100\n2026-08-30,M-103\n2026-08-30,M-104\n2026-08-30,M-107\n2026-08-30,M-110\n2026-08-30,M-111\n2026-08-31,M-018\n2026-08-31,M-056\n2026-08-31,M-083\n2026-08-31,M-089\n2026-08-31,M-103\n2026-08-31,M-123\n2026-08-31,M-127\n2026-09-01,M-007\n2026-09-01,M-023\n2026-09-01,M-031\n2026-09-01,M-044\n2026-09-01,M-093\n2026-09-01,M-103\n2026-09-01,M-104\n2026-09-01,M-105\n2026-09-01,M-108\n2026-09-01,M-128\n2026-09-02,M-070\n2026-09-02,M-075\n2026-09-02,M-077\n2026-09-02,M-093\n2026-09-02,M-102\n2026-09-02,M-103\n2026-09-02,M-105\n2026-09-02,M-110\n2026-09-02,M-111\n2026-09-02,M-113\n2026-09-03,M-007\n2026-09-03,M-018\n2026-09-03,M-061\n2026-09-03,M-066\n2026-09-03,M-080\n2026-09-03,M-102\n2026-09-03,M-107\n2026-09-03,M-118\n2026-09-03,M-120\n2026-09-03,M-129\n2026-09-04,M-061\n2026-09-04,M-070\n2026-09-04,M-075\n2026-09-04,M-077\n2026-09-04,M-100\n2026-09-04,M-102\n2026-09-04,M-104\n2026-09-04,M-114\n2026-09-04,M-120\n2026-09-04,M-126\n2026-09-05,M-077\n2026-09-05,M-081\n2026-09-05,M-103\n2026-09-05,M-107\n2026-09-05,M-111\n2026-09-05,M-115\n2026-09-05,M-117\n2026-09-05,M-121\n2026-09-05,M-122\n2026-09-05,M-125\n2026-09-06,M-007\n2026-09-06,M-029\n2026-09-06,M-101\n2026-09-06,M-102\n2026-09-06,M-108\n2026-09-06,M-125\n2026-09-07,M-007\n2026-09-07,M-018\n2026-09-07,M-033\n2026-09-07,M-066\n2026-09-07,M-070\n2026-09-07,M-083\n2026-09-07,M-105\n2026-09-07,M-111\n2026-09-07,M-112\n2026-09-07,M-123\n2026-09-08,M-018\n2026-09-08,M-033\n2026-09-08,M-075\n2026-09-08,M-101\n2026-09-08,M-116\n2026-09-09,M-014\n2026-09-09,M-023\n2026-09-09,M-033\n2026-09-09,M-056\n2026-09-09,M-061\n2026-09-09,M-066\n2026-09-09,M-089\n2026-09-09,M-116\n2026-09-09,M-129\n2026-09-10,M-007\n2026-09-10,M-014\n2026-09-10,M-056\n2026-09-10,M-070\n2026-09-10,M-101\n2026-09-10,M-102\n2026-09-10,M-104\n2026-09-10,M-106\n2026-09-10,M-111\n2026-09-10,M-116\n2026-09-10,M-117\n2026-09-10,M-119\n2026-09-10,M-120\n2026-09-10,M-124\n2026-09-10,M-127\n2026-09-11,M-066\n2026-09-11,M-070\n2026-09-11,M-100\n2026-09-11,M-101\n2026-09-11,M-117\n2026-09-11,M-120\n2026-09-11,M-128\n2026-09-12,M-014\n2026-09-12,M-052\n2026-09-12,M-105\n2026-09-12,M-108\n2026-09-12,M-113\n2026-09-12,M-117\n2026-09-12,M-128\n2026-09-13,M-029\n2026-09-13,M-052\n2026-09-13,M-077\n2026-09-13,M-089\n2026-09-13,M-100\n2026-09-13,M-101\n2026-09-13,M-109\n2026-09-13,M-110\n2026-09-13,M-113\n2026-09-13,M-114\n2026-09-13,M-124\n2026-09-13,M-126\n2026-09-14,M-072\n2026-09-14,M-102\n2026-09-14,M-112\n2026-09-14,M-113\n2026-09-14,M-122\n2026-09-15,M-031\n2026-09-15,M-044\n2026-09-15,M-101\n2026-09-15,M-114\n2026-09-15,M-115\n2026-09-15,M-122\n2026-09-16,M-007\n2026-09-16,M-014\n2026-09-16,M-023\n2026-09-16,M-056\n2026-09-16,M-101\n2026-09-16,M-102\n2026-09-16,M-107\n2026-09-16,M-114\n2026-09-16,M-127\n2026-09-16,M-128\n2026-09-17,M-072\n2026-09-17,M-080\n2026-09-17,M-112\n2026-09-17,M-117\n2026-09-17,M-121\n2026-09-17,M-125\n2026-09-18,M-026\n2026-09-18,M-080\n2026-09-18,M-083\n2026-09-18,M-100\n2026-09-18,M-112\n2026-09-19,M-023\n2026-09-19,M-029\n2026-09-19,M-061\n2026-09-19,M-083\n2026-09-19,M-103\n2026-09-19,M-118\n2026-09-19,M-123\n2026-09-19,M-124\n2026-09-19,M-129\n2026-09-20,M-066\n2026-09-20,M-105\n2026-09-20,M-109\n2026-09-20,M-117\n2026-09-20,M-121\n2026-09-20,M-124\n2026-09-21,M-031\n2026-09-21,M-033\n2026-09-21,M-044\n2026-09-21,M-072\n2026-09-21,M-080\n2026-09-21,M-081\n2026-09-21,M-108\n2026-09-21,M-112\n2026-09-21,M-121\n2026-09-21,M-129\n2026-09-22,M-023\n2026-09-22,M-066\n2026-09-22,M-075\n2026-09-22,M-080\n2026-09-22,M-081\n2026-09-22,M-083\n2026-09-22,M-107\n2026-09-23,M-056\n2026-09-23,M-080\n2026-09-23,M-094\n2026-09-23,M-105\n2026-09-23,M-126\n2026-09-24,M-014\n2026-09-24,M-044\n2026-09-24,M-072\n2026-09-24,M-083\n2026-09-24,M-089\n2026-09-24,M-103\n2026-09-24,M-104\n2026-09-24,M-113\n2026-09-24,M-117\n2026-09-24,M-122\n2026-09-24,M-127\n2026-09-25,M-007\n2026-09-25,M-018\n2026-09-25,M-044\n2026-09-25,M-056\n2026-09-25,M-061\n2026-09-25,M-080\n2026-09-25,M-089\n2026-09-25,M-106\n2026-09-25,M-116\n2026-09-25,M-119\n2026-09-25,M-129\n2026-09-26,M-018\n2026-09-26,M-056\n2026-09-26,M-100\n2026-09-26,M-102\n2026-09-26,M-107\n2026-09-26,M-108\n2026-09-26,M-109\n2026-09-26,M-112\n2026-09-26,M-129\n2026-09-27,M-007\n2026-09-27,M-033\n2026-09-27,M-080\n2026-09-27,M-101\n2026-09-27,M-114\n2026-09-27,M-116\n2026-09-27,M-121\n2026-09-27,M-122\n2026-09-28,M-072\n2026-09-28,M-077\n2026-09-28,M-081\n2026-09-28,M-083\n2026-09-28,M-114\n2026-09-28,M-116\n2026-09-28,M-124\n2026-09-29,M-023\n2026-09-29,M-026\n2026-09-29,M-031\n2026-09-29,M-066\n2026-09-29,M-072\n2026-09-29,M-080\n2026-09-29,M-104\n2026-09-29,M-113\n2026-09-29,M-115\n2026-09-29,M-120\n2026-09-29,M-123\n2026-09-29,M-124\n2026-09-30,M-029\n2026-09-30,M-080\n2026-09-30,M-094\n2026-09-30,M-108\n2026-09-30,M-113\n2026-09-30,M-114\n2026-09-30,M-120\n2026-09-30,M-129\n2026-10-01,M-029\n2026-10-01,M-061\n2026-10-01,M-070\n2026-10-01,M-072\n2026-10-01,M-081\n2026-10-01,M-089\n2026-10-01,M-107\n2026-10-01,M-108\n2026-10-01,M-109\n2026-10-01,M-111\n2026-10-01,M-113\n2026-10-01,M-116\n2026-10-01,M-126\n2026-10-01,M-128\n2026-10-02,M-007\n2026-10-02,M-014\n2026-10-02,M-023\n2026-10-02,M-029\n2026-10-02,M-031\n2026-10-02,M-056\n2026-10-02,M-066\n2026-10-02,M-080\n2026-10-02,M-089\n2026-10-02,M-105\n2026-10-02,M-110\n2026-10-02,M-114\n2026-10-02,M-119\n2026-10-02,M-125\n2026-10-02,M-127\n2026-10-03,M-007\n2026-10-03,M-026\n2026-10-03,M-033\n2026-10-03,M-061\n2026-10-03,M-104\n2026-10-03,M-116\n2026-10-03,M-127\n2026-10-04,M-031\n2026-10-04,M-052\n2026-10-04,M-061\n2026-10-04,M-066\n2026-10-04,M-075\n2026-10-04,M-077\n2026-10-04,M-080\n2026-10-04,M-124\n2026-10-05,M-018\n2026-10-05,M-023\n2026-10-05,M-044\n2026-10-05,M-056\n2026-10-05,M-061\n2026-10-05,M-083\n2026-10-05,M-100\n2026-10-05,M-101\n2026-10-05,M-106\n2026-10-05,M-115\n2026-10-05,M-126\n2026-10-06,M-014\n2026-10-06,M-018\n2026-10-06,M-052\n2026-10-06,M-102\n2026-10-06,M-107\n2026-10-06,M-119\n2026-10-06,M-128\n2026-10-07,M-007\n2026-10-07,M-018\n2026-10-07,M-031\n2026-10-07,M-104\n2026-10-07,M-112\n2026-10-07,M-114\n2026-10-07,M-116\n2026-10-07,M-117\n2026-10-07,M-119\n2026-10-07,M-128\n2026-10-08,M-023\n2026-10-08,M-066\n2026-10-08,M-101\n2026-10-08,M-112\n2026-10-08,M-114\n2026-10-08,M-117\n2026-10-08,M-121\n2026-10-08,M-125\n2026-10-08,M-127\n2026-10-09,M-014\n2026-10-09,M-052\n2026-10-09,M-080\n2026-10-09,M-083\n2026-10-09,M-100\n2026-10-09,M-125\n2026-10-10,M-007\n2026-10-10,M-023\n2026-10-10,M-066\n2026-10-10,M-070\n2026-10-10,M-103\n2026-10-10,M-106\n2026-10-10,M-107\n2026-10-10,M-108\n2026-10-10,M-112\n2026-10-10,M-119\n2026-10-10,M-123\n2026-10-10,M-125\n2026-10-10,M-126\n2026-10-11,M-014\n2026-10-11,M-044\n2026-10-11,M-056\n2026-10-11,M-080\n2026-10-11,M-081\n2026-10-11,M-102\n2026-10-11,M-106\n2026-10-11,M-107\n2026-10-11,M-115\n2026-10-11,M-123\n2026-10-12,M-031\n2026-10-12,M-061\n2026-10-12,M-105\n2026-10-12,M-108\n2026-10-12,M-110\n2026-10-12,M-112\n2026-10-12,M-116\n2026-10-12,M-124\n2026-10-13,M-007\n2026-10-13,M-023\n2026-10-13,M-070\n2026-10-13,M-080\n2026-10-13,M-094\n2026-10-13,M-105\n2026-10-13,M-106\n2026-10-13,M-110\n2026-10-13,M-111\n2026-10-13,M-120\n2026-10-13,M-121\n2026-10-13,M-126\n2026-10-14,M-056\n2026-10-14,M-107\n2026-10-14,M-117\n2026-10-14,M-118\n2026-10-14,M-119\n2026-10-14,M-120\n2026-10-14,M-128\n2026-10-15,M-080\n2026-10-15,M-101\n2026-10-15,M-109\n2026-10-15,M-115\n2026-10-15,M-128\n2026-10-16,M-014\n2026-10-16,M-023\n2026-10-16,M-080\n2026-10-16,M-106\n2026-10-16,M-108\n2026-10-16,M-110\n2026-10-16,M-127\n2026-10-17,M-007\n2026-10-17,M-031\n2026-10-17,M-033\n2026-10-17,M-109\n2026-10-17,M-126\n2026-10-18,M-007\n2026-10-18,M-061\n2026-10-18,M-075\n2026-10-18,M-102\n2026-10-18,M-103\n2026-10-18,M-110\n2026-10-18,M-116\n2026-10-18,M-123\n2026-10-19,M-023\n2026-10-19,M-052\n2026-10-19,M-100\n2026-10-19,M-104\n2026-10-19,M-107\n2026-10-19,M-108\n2026-10-19,M-114\n2026-10-19,M-117\n2026-10-20,M-029\n2026-10-20,M-044\n2026-10-20,M-070\n2026-10-20,M-113\n2026-10-20,M-115\n2026-10-21,M-014\n2026-10-21,M-070\n2026-10-21,M-094\n2026-10-21,M-109\n2026-10-21,M-117\n2026-10-22,M-023\n2026-10-22,M-026\n2026-10-22,M-056\n2026-10-22,M-081\n2026-10-22,M-105\n2026-10-22,M-107\n2026-10-22,M-109\n2026-10-22,M-110\n2026-10-22,M-111\n2026-10-22,M-115\n2026-10-22,M-127\n2026-10-23,M-026\n2026-10-23,M-044\n2026-10-23,M-056\n2026-10-23,M-077\n2026-10-23,M-110\n2026-10-23,M-113\n2026-10-23,M-116\n2026-10-23,M-117\n2026-10-23,M-120\n2026-10-23,M-127\n2026-10-24,M-007\n2026-10-24,M-023\n2026-10-24,M-083\n2026-10-24,M-108\n2026-10-24,M-120\n2026-10-24,M-123\n2026-10-24,M-127\n2026-10-25,M-007\n2026-10-25,M-026\n2026-10-25,M-101\n2026-10-25,M-102\n2026-10-25,M-103\n2026-10-25,M-112\n2026-10-25,M-113\n2026-10-25,M-115\n2026-10-25,M-116\n2026-10-25,M-117\n2026-10-25,M-126\n2026-10-26,M-066\n2026-10-26,M-075\n2026-10-26,M-106\n2026-10-26,M-114\n2026-10-26,M-115\n2026-10-26,M-122\n2026-10-26,M-129\n2026-10-27,M-014\n2026-10-27,M-023\n2026-10-27,M-033\n2026-10-27,M-072\n2026-10-27,M-077\n2026-10-27,M-103\n2026-10-27,M-106\n2026-10-27,M-115\n2026-10-27,M-120\n2026-10-27,M-125\n2026-10-28,M-102\n2026-10-28,M-108\n2026-10-28,M-110\n2026-10-28,M-124\n2026-10-28,M-126\n2026-10-29,M-023\n2026-10-29,M-061\n2026-10-29,M-072\n2026-10-29,M-080\n2026-10-29,M-083\n2026-10-29,M-102\n2026-10-29,M-103\n2026-10-29,M-108\n2026-10-29,M-109\n2026-10-29,M-116\n2026-10-29,M-125\n2026-10-29,M-129\n2026-10-30,M-023\n2026-10-30,M-033\n2026-10-30,M-066\n2026-10-30,M-083\n2026-10-30,M-103\n2026-10-30,M-105\n2026-10-30,M-118\n2026-10-30,M-119\n2026-10-30,M-123\n2026-10-30,M-125\n2026-10-30,M-126\n2026-10-31,M-072\n2026-10-31,M-080\n2026-10-31,M-082\n2026-10-31,M-109\n2026-10-31,M-112\n2026-10-31,M-122\n2026-11-01,M-014\n2026-11-01,M-061\n2026-11-01,M-070\n2026-11-01,M-080\n2026-11-01,M-094\n2026-11-01,M-104\n2026-11-01,M-105\n2026-11-01,M-112\n2026-11-01,M-120\n2026-11-01,M-121\n2026-11-01,M-126\n2026-11-02,M-007\n2026-11-02,M-023\n2026-11-02,M-056\n2026-11-02,M-061\n2026-11-02,M-077\n2026-11-02,M-081\n2026-11-02,M-115\n2026-11-02,M-126\n2026-11-03,M-031\n2026-11-03,M-080\n2026-11-03,M-094\n2026-11-03,M-108\n2026-11-03,M-111\n2026-11-03,M-114\n2026-11-03,M-122\n2026-11-04,M-023\n2026-11-04,M-061\n2026-11-04,M-080\n2026-11-04,M-094\n2026-11-04,M-101\n2026-11-04,M-103\n2026-11-04,M-106\n2026-11-04,M-108\n2026-11-04,M-119\n2026-11-04,M-124\n2026-11-05,M-052\n2026-11-05,M-070\n2026-11-05,M-080\n2026-11-05,M-106\n2026-11-05,M-108\n2026-11-05,M-110\n2026-11-05,M-111\n2026-11-05,M-121\n2026-11-05,M-129\n2026-11-06,M-007\n2026-11-06,M-014\n2026-11-06,M-023\n2026-11-06,M-066\n2026-11-06,M-094\n2026-11-06,M-100\n2026-11-06,M-101\n2026-11-06,M-102\n2026-11-06,M-104\n2026-11-06,M-105\n2026-11-06,M-107\n2026-11-06,M-108\n2026-11-06,M-115\n2026-11-06,M-119\n2026-11-06,M-123\n2026-11-06,M-124\n2026-11-07,M-066\n2026-11-07,M-075\n2026-11-07,M-077\n2026-11-07,M-100\n2026-11-07,M-102\n2026-11-07,M-109\n2026-11-07,M-112\n2026-11-08,M-007\n2026-11-08,M-029\n2026-11-08,M-070\n2026-11-08,M-081\n2026-11-08,M-104\n2026-11-08,M-125\n2026-11-08,M-126\n2026-11-09,M-023\n2026-11-09,M-072\n2026-11-09,M-075\n2026-11-09,M-080\n2026-11-09,M-083\n2026-11-09,M-108\n2026-11-09,M-114\n2026-11-09,M-121\n2026-11-09,M-126\n2026-11-09,M-128\n2026-11-10,M-026\n2026-11-10,M-114\n2026-11-10,M-115\n2026-11-10,M-120\n2026-11-10,M-121\n2026-11-10,M-122\n2026-11-10,M-125\n2026-11-10,M-127\n2026-11-11,M-014\n2026-11-11,M-023\n2026-11-11,M-029\n2026-11-11,M-061\n2026-11-11,M-070\n2026-11-11,M-081\n2026-11-11,M-083\n2026-11-11,M-106\n2026-11-11,M-114\n2026-11-11,M-128\n2026-11-11,M-129\n2026-11-12,M-026\n2026-11-12,M-066\n2026-11-12,M-070\n2026-11-12,M-072\n2026-11-12,M-106\n2026-11-12,M-108\n2026-11-12,M-126\n2026-11-13,M-007\n2026-11-13,M-023\n2026-11-13,M-033\n2026-11-13,M-044\n2026-11-13,M-070\n2026-11-13,M-107\n2026-11-13,M-124\n2026-11-13,M-128\n2026-11-13,M-129\n2026-11-14,M-044\n2026-11-14,M-077\n2026-11-14,M-080\n2026-11-14,M-101\n2026-11-14,M-102\n2026-11-14,M-108\n2026-11-14,M-112\n2026-11-14,M-117\n2026-11-14,M-122\n2026-11-14,M-124\n2026-11-14,M-126\n2026-11-15,M-029\n2026-11-15,M-056\n2026-11-15,M-061\n2026-11-15,M-105\n2026-11-15,M-108\n2026-11-15,M-110\n2026-11-15,M-114\n2026-11-15,M-118\n2026-11-16,M-014\n2026-11-16,M-023\n2026-11-16,M-029\n2026-11-16,M-056\n2026-11-16,M-077\n2026-11-16,M-100\n2026-11-16,M-111\n2026-11-16,M-112\n2026-11-16,M-113\n2026-11-16,M-117\n2026-11-16,M-119\n2026-11-16,M-123\n2026-11-17,M-023\n2026-11-17,M-080\n2026-11-17,M-110\n2026-11-17,M-114\n2026-11-17,M-118\n2026-11-17,M-121\n2026-11-17,M-122\n2026-11-17,M-124\n2026-11-18,M-007\n2026-11-18,M-014\n2026-11-18,M-023\n2026-11-18,M-105\n2026-11-18,M-109\n2026-11-18,M-119\n2026-11-18,M-122\n2026-11-18,M-124\n2026-11-18,M-126\n2026-11-19,M-014\n2026-11-19,M-023\n2026-11-19,M-056\n2026-11-19,M-111\n2026-11-19,M-114\n2026-11-19,M-115\n2026-11-19,M-117\n2026-11-19,M-118\n2026-11-19,M-123\n2026-11-19,M-129\n2026-11-20,M-007\n2026-11-20,M-018\n2026-11-20,M-023\n2026-11-20,M-066\n2026-11-20,M-100\n2026-11-20,M-106\n2026-11-20,M-110\n2026-11-20,M-128\n2026-11-20,M-129\n2026-11-21,M-014\n2026-11-21,M-018\n2026-11-21,M-023\n2026-11-21,M-072\n2026-11-21,M-106\n2026-11-21,M-110\n2026-11-21,M-115\n2026-11-21,M-121\n2026-11-22,M-018\n2026-11-22,M-083\n2026-11-22,M-104\n2026-11-22,M-105\n2026-11-22,M-116\n2026-11-22,M-121\n2026-11-22,M-123\n2026-11-22,M-126\n2026-11-22,M-127\n2026-11-22,M-129\n2026-11-23,M-023\n2026-11-23,M-033\n2026-11-23,M-061\n2026-11-23,M-081\n2026-11-23,M-113\n2026-11-23,M-114\n2026-11-23,M-115\n2026-11-23,M-123\n2026-11-24,M-033\n2026-11-24,M-066\n2026-11-24,M-080\n2026-11-24,M-102\n2026-11-24,M-105\n2026-11-24,M-111\n2026-11-24,M-116\n2026-11-24,M-118\n2026-11-24,M-119\n2026-11-24,M-124\n2026-11-25,M-018\n2026-11-25,M-026\n2026-11-25,M-044\n2026-11-25,M-052\n2026-11-25,M-080\n2026-11-25,M-103\n2026-11-25,M-104\n2026-11-25,M-111\n2026-11-25,M-117\n2026-11-25,M-129\n2026-11-26,M-007\n2026-11-26,M-061\n2026-11-26,M-066\n2026-11-26,M-072\n2026-11-26,M-083\n2026-11-26,M-100\n2026-11-26,M-102\n2026-11-26,M-104\n2026-11-26,M-105\n2026-11-26,M-119\n2026-11-26,M-123\n2026-11-27,M-072\n2026-11-27,M-103\n2026-11-27,M-105\n2026-11-27,M-109\n2026-11-27,M-111\n2026-11-27,M-116\n2026-11-27,M-119\n2026-11-27,M-121\n2026-11-28,M-033\n2026-11-28,M-044\n2026-11-28,M-080\n2026-11-28,M-102\n2026-11-28,M-104\n";
+const $=id=>document.getElementById(id);
+const money=c=>(c<0?"-$":"$")+Math.abs(c/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pctT=t=>Math.floor(t/10)+"."+(t%10)+"%";
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const month=s=>{const[y,m]=s.split("-");return MON[+m-1]+" "+y;};
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+let M=null,P=null,C=null,LAST=null;
+function loaded(which,name,n){ $("state"+which).textContent="✓ "+name+" · "+n+" rows"; $("drop"+which).classList.add("loaded"); $("go").disabled=!(M&&P&&C); }
+function wire(which){
+  const read=f=>f.text().then(t=>{ if(which==="M")M=t; else if(which==="P")P=t; else C=t;
+    loaded(which,f.name,Math.max(t.trim().split(/\r?\n/).length-1,0)); });
+  $("file"+which).addEventListener("change",e=>e.target.files[0]&&read(e.target.files[0]));
+  const drop=$("drop"+which);
+  ["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+  ["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+  drop.addEventListener("drop",e=>e.dataTransfer.files[0]&&read(e.dataTransfer.files[0]));
+}
+wire("M");wire("P");wire("C");
+function settings(){ return {forgiveC:+$("s_forgive").value, lateDays:+$("s_late").value, accessLagDays:+$("s_lag").value}; }
+function run(){
+  if(!(M&&P&&C)){alert("Load all three files (or try the sample business).");return;}
+  let R; try{ R=window.DD.audit(M,P,C,settings()); }catch(e){ alert(e.message); return; }
+  LAST=R;
+  const rc=R.recon, m=R.money, k=R.counts;
+  let bannerHtml;
+  if(!rc.trusted){
+    bannerHtml=`<div class="banner bad fade" id="banner"><div class="ic">!</div><div><h2>${esc(rc.banner.split(" — ")[0])}</h2><p>${esc(rc.banner.split(" — ")[1]||"")} Findings are withheld until the files can be read.</p></div></div>`;
+  }else if(rc.verdict==="red"){
+    bannerHtml=`<div class="banner bad fade" id="banner"><div class="ic">!</div><div><h2>${esc(rc.verdictBanner)}</h2><p>${money(m.leak)} of dues went missing between the book and the bank — ${pctT(R.leakPct_tenths)} of the ${money(m.expectedTotal)} this roster should have produced. Check the billing screen before anyone blames retention.</p></div></div>`;
+  }else if(rc.verdict==="amber"){
+    bannerHtml=`<div class="banner warn fade" id="banner"><div class="ic">!</div><div><h2>Small leak — ${money(m.leak)}</h2><p>${pctT(R.leakPct_tenths)} of expected dues. Worth ten minutes on the billing screen.</p></div></div>`;
+  }else{
+    bannerHtml=`<div class="banner good fade" id="banner"><div class="ic">✓</div><div><h2>Every dollar accounted for</h2><p>All billable months either arrived in full or were forgiven within your own dial.</p></div></div>`;
+  }
+  if(!rc.trusted){
+    $("out").innerHTML=bannerHtml+`<div class="grid3" style="margin-top:4px">${refuseCards(R)}</div>`+auditCard(R);
+    $("dl").disabled=$("print").disabled=false; window.__done=true; return;
+  }
+  const lockers=R.leaders.slice(0,28).map(L=>
+    `<div class="locker open" title="${esc(L.name)} — ${money(L.value)} across ${L.months} month${L.months===1?"":"s"}"><span class="tag">${L.months} MO</span><div class="vent"></div><div class="vent"></div><div class="amt">${money(L.value)}</div><div class="num">${esc(L.name)}</div></div>`).join("")
+    +R.comps.map(cp=>`<div class="locker cmp" title="${esc(cp.name)} — comp membership, ${cp.checkins} check-ins"><div class="vent"></div><div class="vent"></div><div class="amt">COMP</div><div class="num">${esc(cp.name)}</div></div>`).join("");
+  const findRows=R.findings.map(f=>
+    `<tr><td><code>${esc(f.member)}</code><div class="why">${esc(f.name)}</div></td><td>${monthCell(f)}</td><td><span class="chip ${f.kind==="MISSED"?"bad":"warn"}">${f.kind}</span>${f.checkins>0?` <span class="chip bad">TRAINED ×${f.checkins}</span>`:""}</td><td class="num">${money(f.expected)}</td><td class="num">${money(f.assigned)}</td><td class="num"><b>${money(f.value)}</b></td></tr>`).join("");
+  const stillRows=R.stillTraining.map(s=>
+    `<tr><td><code>${esc(s.member)}</code><div class="why">${esc(s.name)}</div></td><td><span class="chip ${s.status==="cancelled"?"bad":"warn"}">${esc(s.status.toUpperCase())}</span><div class="why">since ${esc(s.statusDate)}</div></td><td class="num">${s.checkins}</td><td class="num">${esc(s.lastCheckin)}</td></tr>`).join("");
+  const backRows=R.offContract.map(o=>
+    `<tr><td><code>${esc(o.member)}</code><div class="why">${esc(o.name)}</div></td><td>${month(o.month)}<div class="why">charged while ${esc(o.reason)}</div></td><td><span class="chip warn">OFF-CONTRACT</span></td><td class="num"><b>${money(o.value)}</b></td></tr>`).join("")
+    +R.over.map(o=>
+    `<tr><td><code>${esc(o.member)}</code><div class="why">${esc(o.name)}</div></td><td>${month(o.month)}<div class="why">paid more than the month's dues</div></td><td><span class="chip warn">OVERCHARGED</span></td><td class="num"><b>${money(o.value)}</b></td></tr>`).join("");
+  const failRows=R.failedEvidence.map(f=>`<li><code>${month(f.month)}</code>${esc(f.name)} — ${f.fails} failed charge${f.fails===1?"":"s"}, never recovered</li>`).join("");
+  $("out").innerHTML=bannerHtml+
+  `<div class="kpis fade">
+    <div class="card kpi"><div class="k">The book expected</div><div class="v" id="t_expected">${money(m.expectedTotal)}</div><div class="d">${k.billableMonths} billable member-months · ${monthLabel(R.window)}</div></div>
+    <div class="card kpi"><div class="k">The bank received</div><div class="v" id="t_banked">${money(m.assignedBillable)}</div><div class="d">${k.refundsMatched} refund${k.refundsMatched===1?"":"s"} netted · ${money(m.forgivenValue)} forgiven by your dial</div></div>
+    <div class="card kpi hot"><div class="k">The leak</div><div class="v" id="t_leak">${money(m.leak)}</div><div class="d">${pctT(R.leakPct_tenths)} of expected · ${k.missedMonths} missed + ${k.shortMonths} short months</div></div>
+    <div class="card kpi"><div class="k">Trained unpaid</div><div class="v" id="t_trained">${k.trainedUnpaidMonths}</div><div class="d">unpaid months with the member in the building</div></div>
+  </div>
+  <div class="card wall fade" style="margin-top:14px"><h2>The locker wall</h2><div class="legend">A red, open locker is a member with missing months — the tag counts them. Blue lockers are comps: a choice, not a crime.</div><div class="lockers" id="wall">${lockers||'<div class="empty">No lockers to hang — the wall is clean.</div>'}</div></div>
+  <div class="sec"><h2>Every missing month, named</h2><span class="n" id="n_find">${R.findings.length} findings</span></div>
+  <div class="card tablewrap fade"><table><thead><tr><th>Member</th><th>Month</th><th>Flag</th><th style="text-align:right">Expected</th><th style="text-align:right">Arrived</th><th style="text-align:right">Missing</th></tr></thead><tbody id="findT">${findRows||emptyRow(6,"Nothing missing.")}</tbody></table></div>
+  <div class="sec"><h2>Still badging in</h2><span class="n">${R.stillTraining.length} member${R.stillTraining.length===1?"":"s"}</span></div>
+  <div class="card tablewrap fade"><table><thead><tr><th>Member</th><th>Status</th><th style="text-align:right">Check-ins after</th><th style="text-align:right">Last seen</th></tr></thead><tbody id="stillT">${stillRows||emptyRow(4,"Nobody is training past their status date.")}</tbody></table></div>
+  <div class="sec"><h2>Money you may owe back</h2><span class="n">${R.offContract.length+R.over.length} months</span></div>
+  <div class="card tablewrap fade"><table><thead><tr><th>Member</th><th>Month</th><th>Flag</th><th style="text-align:right">Amount</th></tr></thead><tbody id="backT">${backRows||emptyRow(4,"No off-contract or double charges.")}</tbody></table></div>
+  <div class="grid3" style="margin-top:14px">
+    <div><div class="sec"><h2>Failed &amp; never recovered</h2><span class="n">${R.failedEvidence.length}</span></div><ul class="card list" id="failL">${failRows||'<li>No failed charges behind the missing months.</li>'}</ul></div>
+    ${refuseCards(R)}
+  </div>`+auditCard(R);
+  $("dl").disabled=$("print").disabled=false;
+  window.__done=true;
+}
+function monthCell(f){return month(f.month);}
+function monthLabel(w){return month(w.from)+" – "+month(w.to);}
+function emptyRow(n,msg){return `<tr><td colspan="${n}" style="color:var(--mute)">${msg}</td></tr>`;}
+function refuseCards(R){
+  const ref=R.refused.map(x=>`<li><code>${esc(x.file)}:${x.line}</code>${esc(x.id)} — ${esc(x.reason)}</li>`).join("");
+  const pk=R.parked.map(x=>`<li><code>${esc(x.file)}:${x.line}</code>${esc(x.id)} — ${esc(x.reason)}</li>`).join("");
+  const hd=R.held.map(x=>`<li><code>${esc(x.file)}:${x.line}</code>${esc(x.id)} — ${esc(x.reason)}</li>`).join("");
+  return `<div><div class="sec"><h2>Rows it refused to guess at</h2><span class="n">${R.refused.length}</span></div><ul class="card list" id="refT">${ref||"<li>Nothing refused.</li>"}</ul></div>
+  <div><div class="sec"><h2>Parked &amp; held</h2><span class="n">${R.parked.length+R.held.length}</span></div><ul class="card list" id="parkT">${pk+hd||"<li>Nothing parked or held.</li>"}</ul></div>`;
+}
+function auditCard(R){
+  const rc=R.recon;
+  const chip=(ok,label)=>`<span class="chip ${ok?"good":"bad"}">${ok?"✓":"✗"} ${label}</span>`;
+  return `<div class="sec"><h2>Self-audit</h2><span class="n">every run</span></div><div class="card audit fade" id="recon">
+    ${chip(rc.rosterTie&&rc.paymentsTie&&rc.checkinsTie,"rows in = kept + parked + held + refused")}
+    ${chip(rc.conservation,"expected − leak − forgiven + overcharge = banked, to the cent")}
+    ${chip(rc.refusalSharesOk,"refusals under 10% per file ("+pctT(rc.refusedShareMembers_tenths)+" / "+pctT(rc.refusedSharePayments_tenths)+" / "+pctT(rc.refusedShareCheckins_tenths)+")")}
+    ${chip(rc.shuffleOk,"same answer with the rows shuffled")}
+  </div>`;
+}
+$("sample").addEventListener("click",()=>{ M=SAMPLE_M;P=SAMPLE_P;C=SAMPLE_C;
+  loaded("M","ironvale-members.csv",SAMPLE_M.trim().split(/\r?\n/).length-1);
+  loaded("P","ironvale-payments.csv",SAMPLE_P.trim().split(/\r?\n/).length-1);
+  loaded("C","ironvale-checkins.csv",SAMPLE_C.trim().split(/\r?\n/).length-1);
+  window.__done=false; run(); });
+$("go").addEventListener("click",()=>{window.__done=false;run();});
+for(const id of ["s_forgive","s_late","s_lag"]) $(id).addEventListener("change",()=>{ if(LAST){window.__done=false;run();} });
+$("dl").addEventListener("click",()=>{ if(!LAST)return;
+  const rows=[["Member","Name","Month","Kind","Expected","Arrived","Missing","Check-ins that month"]]
+    .concat(LAST.findings.map(f=>[f.member,f.name,f.month,f.kind,(f.expected/100).toFixed(2),(f.assigned/100).toFixed(2),(f.value/100).toFixed(2),f.checkins]));
+  const csv=rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(",")).join("\n");
+  const b=new Blob([csv],{type:"text/csv"});const u=URL.createObjectURL(b);
+  const a=document.createElement("a");a.href=u;a.download="dues_findings.csv";a.click();URL.revokeObjectURL(u); });
+$("print").addEventListener("click",()=>window.print());
+$("theme").addEventListener("click",()=>{const r=document.documentElement; r.dataset.theme=(r.dataset.theme==="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches))?"light":"dark";});
+window.__loaded=true;
+</script>
+</body>
+</html>

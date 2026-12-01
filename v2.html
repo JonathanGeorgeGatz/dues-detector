@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dues Detector — version 2, the prosecutor (kept for study)</title>
+<style>
+body{margin:0;background:#eef0ec;color:#171b20;font:15px/1.55 ui-sans-serif,system-ui,sans-serif;padding:28px 18px;max-width:860px;margin:0 auto}
+h1{font-size:22px;text-transform:uppercase;letter-spacing:.03em}
+.warn{background:#f9e7e5;border:1px solid #bb2f27;border-radius:10px;padding:12px 14px;margin:14px 0;color:#7c1f1a}
+.sin{background:#fff;border:1px solid #d3d8d0;border-left:5px solid #a05f10;border-radius:8px;padding:10px 14px;margin:10px 0;font-size:14px}
+pre{background:#fff;border:1px solid #d3d8d0;border-radius:10px;padding:14px;white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace}
+button{font:800 14px ui-sans-serif,system-ui;padding:10px 16px;border-radius:9px;border:0;background:#2456c4;color:#fff;cursor:pointer;text-transform:uppercase}
+a{color:#2456c4}
+</style></head><body>
+<h1>Version 2 — the prosecutor</h1>
+<div class="warn"><b>This build is wrong on purpose-kept.</b> The real second build from Episode 47: month-by-month rigor overcorrected into accusation. The finished tool is <a href="tool.html">here</a>.</div>
+<div class="sin">Bills every member every month from joining to the end of the data — freezes ignored, comp members charged the club's AVERAGE dues ("nobody rides free").</div>
+<div class="sin">A month only counts as paid by a single payment of EXACTLY the dues inside that calendar month — late payments, deposits and catch-ups all become "missing", and the money that did land is re-flagged as "unexplained income".</div>
+<div class="sin">Every Failed charge is stacked ON TOP of the month it already counted missing — double jeopardy.</div>
+<div class="sin">Every post-cancellation check-in is invoiced at a made-up $15 "door rate".</div>
+<p><button id="run">Run it on the sample gym</button></p>
+<pre id="out">Press the button. The engine below is verbatim from the episode.</pre>
+<script src="v2_engine.js"></script>
+<script>
+async function load(p){const r=await fetch(p);return r.text();}
+document.getElementById("run").onclick=async()=>{
+  try{
+    const m=await load("sample/ironvale-members.csv"),p=await load("sample/ironvale-payments.csv"),c=await load("sample/ironvale-checkins.csv");
+    const r=window.DD_V2.audit(m,p,c);
+    document.getElementById("out").textContent=r.headline+"\n\nTop of the accusation list:\n"+r.accused.slice(0,8).map(a=>`  ${a.id}  ${a.name}  (${a.status})  $${a.missing.toFixed(2)}`).join("\n")+`\n\nFailed charges counted as theft: $${r.failedTheft.toFixed(2)} · door "theft": $${r.doorTheft.toFixed(2)} (${r.doorSwings} swings)\n\nThe finished tool's answer on the same files: $2,607.00 — about a fifth of this.`;
+  }catch(e){document.getElementById("out").textContent="This page needs to be served over http (fetch of the sample files failed). On GitHub Pages it just works; locally run: python3 -m http.server";}
+};
+</script></body></html>

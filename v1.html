@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dues Detector — version 1, the optimist (kept for study)</title>
+<style>
+body{margin:0;background:#eef0ec;color:#171b20;font:15px/1.55 ui-sans-serif,system-ui,sans-serif;padding:28px 18px;max-width:860px;margin:0 auto}
+h1{font-size:22px;text-transform:uppercase;letter-spacing:.03em}
+.warn{background:#f9e7e5;border:1px solid #bb2f27;border-radius:10px;padding:12px 14px;margin:14px 0;color:#7c1f1a}
+.sin{background:#fff;border:1px solid #d3d8d0;border-left:5px solid #bb2f27;border-radius:8px;padding:10px 14px;margin:10px 0;font-size:14px}
+pre{background:#fff;border:1px solid #d3d8d0;border-radius:10px;padding:14px;white-space:pre-wrap;font:13px/1.5 ui-monospace,Menlo,monospace}
+button{font:800 14px ui-sans-serif,system-ui;padding:10px 16px;border-radius:9px;border:0;background:#2456c4;color:#fff;cursor:pointer;text-transform:uppercase}
+a{color:#2456c4}
+</style></head><body>
+<h1>Version 1 — the optimist</h1>
+<div class="warn"><b>This build is wrong on purpose-kept.</b> It is the real first build from Episode 47, preserved so you can study how a confident report under-counts. The finished tool is <a href="tool.html">here</a>.</div>
+<div class="sin">Counts a member "current" if ANY payment landed in the file's last 90 days — a card that died in July reads as one month behind; a member who paid September and missed October and November reads as fine.</div>
+<div class="sin">Skips every Failed charge ("the processor retries these").</div>
+<div class="sin">Drops Frozen / Cancelled / Comp members entirely — off-contract charges and still-badging members do not exist here.</div>
+<div class="sin">Never compares amounts to dues — short months and double charges are invisible.</div>
+<div class="sin">Naive parsing: the roster's duplicate row becomes a second debtor; unreadable rows become "never paid".</div>
+<p><button id="run">Run it on the sample gym</button></p>
+<pre id="out">Press the button. The engine below is verbatim from the episode.</pre>
+<script src="v1_engine.js"></script>
+<script>
+async function load(p){const r=await fetch(p);return r.text();}
+document.getElementById("run").onclick=async()=>{
+  try{
+    const m=await load("sample/ironvale-members.csv"),p=await load("sample/ironvale-payments.csv"),c=await load("sample/ironvale-checkins.csv");
+    const r=window.DD_V1.audit(m,p,c);
+    document.getElementById("out").textContent=r.headline+"\n\nBehind:\n"+r.behind.map(b=>`  ${b.id}  ${b.name}  last paid ${b.lastPaid}  owes $${b.owes.toFixed(2)}`).join("\n")+"\n\nThe finished tool's answer on the same files: $2,607.00 missing across 38 member-months.";
+  }catch(e){document.getElementById("out").textContent="This page needs to be served over http (fetch of the sample files failed). On GitHub Pages it just works; locally run: python3 -m http.server";}
+};
+</script></body></html>

@@ -1,0 +1,75 @@
+THE DUES DETECTOR — the exact prompts from the episode, word for word.
+Paste them into your AI assistant in order. Prompt 1 builds the first version; prompts 2 and 3
+are the fixes from the episode — they exist because the first two versions were wrong in ways
+worth understanding before you let any tool put a member's name under a red banner.
+
+================================ PROMPT 1 ================================
+
+Build me a single HTML file I can open in my browser, no internet, no account, that tells me
+which of my gym's members owe me money.
+
+What it's for: I run a small gym. My software bills members monthly, cards fail, people freeze
+and cancel, and I have no idea how much slips through. I want one page that reads my exports
+and tells me who owes what.
+
+Data in: three pastes or file drops.
+1) The member roster: CSV with columns Member, Name, Status, Joined, Dues, Billing Day,
+   Status Date — status is Active, Frozen, Cancelled or Comp, and the status date is when a
+   freeze or cancellation took effect.
+2) The billing export: CSV with columns Payment, Date, Member, Amount, Status — status is
+   Paid, Failed or Refunded.
+3) The door log: CSV with columns Date, Member — one row per check-in.
+
+What I want out: who is behind on dues and by how much, plus anything odd about who is coming
+in versus who is paying. Show your arithmetic, not just a verdict.
+
+================================ PROMPT 2 ================================
+
+The first version told me my billing was healthy while a member who last paid in June was
+training three mornings a week. Its sins, which you will not repeat:
+
+- It treated anyone with a payment in the last ninety days as current. Dues are MONTHLY.
+  Judge every member month by month against their own billing day and their own dues.
+- It skipped every Failed charge on the theory the processor retries them. A failed charge
+  that was never recovered is exactly the thing I need to see.
+- It dropped Frozen, Cancelled and Comp members entirely. A frozen member who is still being
+  charged, or a cancelled member whose badge still opens my door, is a finding, not a rounding
+  error.
+- It never compared amounts to dues, so short payments and double charges were invisible.
+- It billed a duplicate roster row as a second person. Parse properly; refuse what you can't
+  read, out loud.
+
+================================ PROMPT 3 ================================
+
+The second version accused thirty-eight people, billed my comp members at an average rate it
+invented, and priced door swings like parking tickets. Now make the thing I would actually
+run, and make it earn trust:
+
+- Judge each member one billing month at a time: their billing day, their join date, their
+  freeze or cancellation date. Comp members are a choice I made — list them, never accuse them.
+- All money in whole integer cents. No floating point dollars anywhere.
+- The judgment calls become labeled dials with defaults: a payment landing up to 7 days into
+  the next month settles the month before (0/7/14); a month up to $5 short of dues is forgiven
+  ($0/$5/$15); a cancelled member gets 7 days of door grace before a check-in is a finding
+  (0/7/30).
+- Refunds net against the exact earlier charge they reverse. A payment id that appears twice
+  is held, counted once, and shown. A payment or check-in for someone not on my roster is
+  parked and listed, never guessed at. Any row you cannot read is refused with its file, line
+  and reason.
+- Money charged while frozen, after cancellation or before joining goes on its own shelf as
+  money I may owe back — never mixed into the leak.
+- The page audits itself on every run: rows in = kept + parked + held + refused; expected
+  minus leak minus forgiven plus overcharge equals banked, to the cent; refusals stay under
+  ten percent per file; and the whole audit re-runs with the rows shuffled and must not change.
+  If any of that fails, print DO NOT TRUST THIS AUDIT and withhold the findings.
+- If more than five percent of expected dues is missing, say the thing the industry needs to
+  hear: DO NOT CALL IT CHURN.
+
+=========================== THE SECOND OPINION ===========================
+
+The episode also used an independent checker — the same written specification implemented
+again in Python, sharing no code with the page — run on the same three files and compared on
+every number. checker.py is in this folder: python3 checker.py members.csv payments.csv
+checkins.csv. That second opinion is what caught every sabotage the episode planted. When two
+implementations disagree, one of them is wrong, and it is worth finding out which before a
+member's name ends up under a red banner.

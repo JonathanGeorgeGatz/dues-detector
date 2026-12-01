@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Dues Detector — free gym billing audit tool · Build It With AI</title>
+<meta name="description" content="Free offline tool for gyms, studios and clubs: reads your roster, billing export and door log, and names every month of dues that went missing — before anyone calls it churn.">
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="3" fill="%232456c4"/><rect x="6" y="5" width="12" height="2.6" rx="1" fill="%23f2f3f1"/><rect x="6" y="9.5" width="12" height="2.6" rx="1" fill="%23f2f3f1"/><circle cx="12" cy="17" r="2.2" fill="%23e23b32"/></svg>'>
+<style>
+:root{--bg:#eef0ec;--surface:#f9faf7;--ink:#171b20;--mute:#555e68;--line:#d3d8d0;--brand:#2456c4;--deep:#173a88;--court:#e23b32;--steel:#c7cdd4;--steel2:#aeb6bf;--slot:#9aa3ac;--bad:#bb2f27;--badbg:#f9e7e5;--info:#2456c4;--infobg:#e5ecf9}
+@media (prefers-color-scheme:dark){:root{--bg:#14171b;--surface:#1c2025;--ink:#edf0f2;--mute:#a6adb4;--line:#30363d;--steel:#2c343c;--steel2:#3a434d;--slot:#4b545e;--brand:#3f6fd6;--deep:#2a4ea6;--badbg:#2e1513;--infobg:#15223a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:960px;margin:0 auto;padding:0 18px}
+.hero{background:linear-gradient(180deg,var(--brand),var(--deep));color:#fff;padding:52px 0 40px;position:relative}
+.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7px;background:var(--court)}
+.hero::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 118px,rgba(255,255,255,.055) 118px 122px)}
+.hero .wrap{position:relative}
+.eyebrow{font:800 12px ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:#cfe0ff}
+h1{font-size:clamp(32px,6vw,58px);line-height:1.0;margin:12px 0;font-weight:900;text-transform:uppercase;letter-spacing:.01em}
+.sub{color:#dbe6fb;font-size:18px;max-width:62ch}
+.cta{display:inline-block;margin-top:22px;background:var(--court);color:#fff;font:800 17px ui-sans-serif,system-ui;text-transform:uppercase;letter-spacing:.04em;padding:14px 26px;border-radius:11px;text-decoration:none;box-shadow:0 8px 22px -8px rgba(0,0,0,.5)}
+.cta.ghost{background:transparent;border:2px solid #cfe0ff;margin-left:10px}
+.lockrow{display:flex;gap:8px;margin:34px 0 0;flex-wrap:wrap}
+.lk{width:72px;aspect-ratio:3/4.1;border-radius:6px;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.3);padding:8px;display:flex;flex-direction:column;gap:5px}
+.lk i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.4)}
+.lk.red{background:linear-gradient(180deg,#f3c1bc,#e2695f);border-color:#ffd7d2;transform:rotate(-1.4deg)}
+.lk.red i{background:rgba(120,20,14,.5)}
+.lk b{margin-top:auto;font:800 11px ui-monospace,monospace;color:#fff}
+.lk.red b{color:#5e120d}
+main{padding:34px 0 60px}
+h2{font-size:20px;text-transform:uppercase;letter-spacing:.03em;margin:30px 0 10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:12px 0}
+.grid{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
+a{color:var(--brand)}
+ul{margin:8px 0;padding-left:20px}
+.foot{color:var(--mute);font-size:13.5px;padding:10px 0 50px}
+code{font:13px ui-monospace,Menlo,monospace;background:var(--infobg);border-radius:5px;padding:1px 6px}
+</style>
+</head>
+<body>
+<section class="hero"><div class="wrap">
+  <div class="eyebrow">Build It With AI · Episode 47 · free tool</div>
+  <h1>The members are here.<br>The money isn't.</h1>
+  <p class="sub">The Dues Detector reads your gym's roster, billing export and door log side by side, and names every month of dues that went missing in between — with the member, the month and the dollar amount. Offline, free, nothing uploaded anywhere.</p>
+  <a class="cta" href="tool.html">Open the tool</a><a class="cta ghost" href="dues-detector-kit.zip">Download the kit (zip)</a>
+  <div class="lockrow" aria-hidden="true">
+    <div class="lk red"><i></i><i></i><b>$395</b></div>
+    <div class="lk"><i></i><i></i><b>PAID</b></div>
+    <div class="lk red"><i></i><i></i><b>$375</b></div>
+    <div class="lk"><i></i><i></i><b>PAID</b></div>
+    <div class="lk"><i></i><i></i><b>PAID</b></div>
+    <div class="lk red"><i></i><i></i><b>$354</b></div>
+  </div>
+</div></section>
+<main class="wrap">
+  <h2>What it finds</h2>
+  <div class="card">Missed and short months, named per member — with how many times that member badged in while the money didn't arrive. Cancelled members whose badge still opens the door. Frozen members autopay kept charging. Double charges and off-contract money you may owe back. Failed charges nobody recovered. Comp members listed, never accused. Rows it can't read are refused out loud, and past five percent of expected dues missing the wall goes red: <b>DO NOT CALL IT CHURN.</b></div>
+  <h2>In this kit</h2>
+  <div class="grid">
+    <div class="card"><b><a href="tool.html">tool.html</a></b> — the Dues Detector. One file, works offline and on a phone, light and dark.</div>
+    <div class="card"><b><a href="prompts.html">The three prompts</a></b> — exactly as sent in the episode, copy-paste ready (<a href="PROMPTS.txt">plain text</a>).</div>
+    <div class="card"><b><a href="v1.html">Version 1, the optimist</a></b> and <b><a href="v2.html">version 2, the prosecutor</a></b> — both wrong builds kept runnable, their lies annotated.</div>
+    <div class="card"><b><a href="checker.py">checker.py</a></b> — the independent Python rival (<a href="SPEC.md">specification</a>): <code>python3 checker.py members.csv payments.csv checkins.csv</code></div>
+    <div class="card"><b>Sample business</b> — Ironvale Barbell Club (fictional): <a href="sample/ironvale-members.csv">roster</a> · <a href="sample/ironvale-payments.csv">billing</a> · <a href="sample/ironvale-checkins.csv">door log</a> · <a href="sample/ironvale-payments-wrecked.csv">the wrecked export</a>.</div>
+    <div class="card"><b><a href="README.txt">README</a></b> — how to run it on your own exports, and the honest limits.</div>
+  </div>
+  <div class="foot">Made on the <a href="https://www.youtube.com/@jonathangatz">Build It With AI</a> channel · <a href="https://jonathangeorgegatz.github.io/tools/">more free tools</a>. It reads your files and changes nothing. A finding is a question for your billing screen, not an accusation. Sample business is fictional. Not legal or accounting advice.</div>
+</main>
+</body></html>
