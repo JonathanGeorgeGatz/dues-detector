@@ -28,4 +28,5 @@ document.getElementById("run").onclick=async()=>{
     document.getElementById("out").textContent=r.headline+"\n\nTop of the accusation list:\n"+r.accused.slice(0,8).map(a=>`  ${a.id}  ${a.name}  (${a.status})  $${a.missing.toFixed(2)}`).join("\n")+`\n\nFailed charges counted as theft: $${r.failedTheft.toFixed(2)} · door "theft": $${r.doorTheft.toFixed(2)} (${r.doorSwings} swings)\n\nThe finished tool's answer on the same files: $2,607.00 — about a fifth of this.`;
   }catch(e){document.getElementById("out").textContent="This page needs to be served over http (fetch of the sample files failed). On GitHub Pages it just works; locally run: python3 -m http.server";}
 };
-</script></body></html>
+</script><script data-goatcounter="https://classagatz.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>

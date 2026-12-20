@@ -29,4 +29,5 @@ document.getElementById("run").onclick=async()=>{
     document.getElementById("out").textContent=r.headline+"\n\nBehind:\n"+r.behind.map(b=>`  ${b.id}  ${b.name}  last paid ${b.lastPaid}  owes $${b.owes.toFixed(2)}`).join("\n")+"\n\nThe finished tool's answer on the same files: $2,607.00 missing across 38 member-months.";
   }catch(e){document.getElementById("out").textContent="This page needs to be served over http (fetch of the sample files failed). On GitHub Pages it just works; locally run: python3 -m http.server";}
 };
-</script></body></html>
+</script><script data-goatcounter="https://classagatz.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
